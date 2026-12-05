@@ -1,0 +1,47 @@
+from __future__ import annotations
+
+import configparser
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from firmware_targets import DEVICES, REPO, profile_define  # noqa: E402
+
+
+def load(path: Path) -> configparser.ConfigParser:
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.read(path, encoding="utf-8")
+    return parser
+
+
+class PlatformioConfigTest(unittest.TestCase):
+    def test_envs_match_profiles(self):
+        for device in DEVICES.values():
+            ini = load(REPO / device.directory / "platformio.ini")
+            envs = tuple(s[len("env:"):] for s in ini.sections() if s.startswith("env:"))
+            with self.subTest(device.name):
+                self.assertEqual(envs, device.profiles)
+                for profile in device.profiles:
+                    flags = ini.get(f"env:{profile}", "build_flags")
+                    self.assertIn(f"-D {profile_define(profile)}", flags)
+
+    def test_platform_is_defined_only_in_common(self):
+        common = load(REPO / "platformio-common.ini")
+        self.assertEqual(common.get("common", "platform"),
+                         "https://github.com/pioarduino/platform-espressif32.git#55.03.311")
+        for ini_path in REPO.glob("devices/*/platformio.ini"):
+            with self.subTest(str(ini_path)):
+                self.assertNotIn("platform =", ini_path.read_text(encoding="utf-8"))
+
+    def test_common_flash_settings(self):
+        common = load(REPO / "platformio-common.ini")
+        self.assertEqual(common.get("common", "board"), "ttgo-t1")
+        self.assertEqual(common.get("common", "board_build.partitions"), "default.csv")
+        self.assertEqual(common.get("common", "board_build.flash_mode"), "qio")
+        self.assertEqual(common.get("common", "board_build.f_flash"), "80000000L")
+
+
+if __name__ == "__main__":
+    unittest.main()
