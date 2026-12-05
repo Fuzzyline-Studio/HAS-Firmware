@@ -115,8 +115,8 @@ void DataChange()
 
     // device_state 분기는 항상 처리 (tagger 동결 중에도 back 수신을 감지해야 함)
     if((String)(const char *)my["device_state"] != (String)(const char *)cur["device_state"]){
-        if((String)(const char *)my["device_state"] == "github"){
-            ota.check();
+        if (HandleOtaRequest((const char *)my["device_state"])) {
+            // github, github_prd, github_rc, github_dev, github@버전 (ota.ino)
         }
         else if((String)(const char *)my["device_state"] == "tagger"){
             EnterTaggerMode();

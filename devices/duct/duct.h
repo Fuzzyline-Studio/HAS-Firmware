@@ -66,13 +66,13 @@ void SensorInit();
 //================================ Wifi ==================================
 HAS2_Wifi has2wifi(HAS_SERVER);   // 실제 서버는 Setup(HAS_WIFI_THEME)이 정한다
 
-SecureOTA ota(
-  "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_duct/main/update.bin",
-  "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_duct/main/version.txt",
-  "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_duct/main/update.sig",
-  HMAC_SECRET,
-  FIRMWARE_VER
-);
+//================================ OTA ===================================
+// 릴리스 주소 앞부분. 태그와 파일 이름 규칙은 ota.ino 참고.
+#define OTA_BASE_URL "https://github.com/Fuzzyline-Studio/HAS-Firmware/releases/download/"
+typedef enum OtaRequest { OTA_NOT_REQUEST, OTA_VALID, OTA_INVALID } OtaRequest;
+OtaRequest ParseOtaRequest(const char *state, char *tag, size_t tag_size);
+String OtaAssetUrl(const char *tag, const char *suffix);
+bool HandleOtaRequest(const char *state);
 
 bool activate_bool;
 

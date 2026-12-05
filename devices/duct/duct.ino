@@ -9,7 +9,6 @@
  * 
  */
 
-#define PARTITION_VER 1
 #include "duct.h"
 
 //************************************************ Core1 ********************************************************************
@@ -22,18 +21,6 @@ void DuctInit() {
   has2wifi.Setup(HAS_WIFI_THEME);
   // 부팅 시 현재 펌웨어 버전을 서버(esp_version)로 전송
   has2wifi.Send((String)(const char*)my["device_name"], "esp_version", String(FIRMWARE_VER));
-  ota.setLogStream(Serial);
-  ota.setOnSuccess([]() {
-    has2wifi.Send((String)(const char*)my["device_name"], "device_state", "setting");
-  });
-  ota.setOnSkip([]() {
-    has2wifi.Send((String)(const char*)my["device_name"], "device_state", "setting");
-  });
-  ota.setPartitionUpdate(
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_duct/main/partitions.bin",
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_duct/main/partitions.sig",
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_duct/main/partition_version.txt",
-    PARTITION_VER);
   SensorInit();
   DataChange();
   TimerInit();

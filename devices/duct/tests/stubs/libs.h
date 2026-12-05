@@ -49,14 +49,29 @@ public:
 };
 
 // ---------------- SecureOTA ----------------
+// 테스트가 g_ota_mode로 결과를 고른다. 성공은 실제처럼 돌아오지 않게 OtaRestart를 던진다.
+enum OtaStubMode { OTA_STUB_SKIP, OTA_STUB_FAIL, OTA_STUB_SUCCESS };
+extern OtaStubMode g_ota_mode;
+extern std::vector<std::string> g_ota_urls;   // firmware, version, signature
+extern int g_ota_checks;
+extern int g_ota_current;
+struct OtaRestart {};
 class SecureOTA {
 public:
-    SecureOTA(const char *, const char *, const char *, const char *, int) {}
+    SecureOTA(const char *fw, const char *ver, const char *sig, const char *, int current) {
+        g_ota_urls = {fw, ver, sig};
+        g_ota_current = current;
+    }
     void setLogStream(Print &) {}
-    void setOnSuccess(std::function<void()>) {}
-    void setOnSkip(std::function<void()>) {}
+    void setOnSuccess(std::function<void()> f) { on_success = f; }
+    void setOnSkip(std::function<void()> f) { on_skip = f; }
     void setPartitionUpdate(const char *, const char *, const char *, int) {}
-    void check() {}
+    void check() {
+        g_ota_checks++;
+        if (g_ota_mode == OTA_STUB_SKIP) { if (on_skip) on_skip(); return; }
+        if (g_ota_mode == OTA_STUB_SUCCESS) { if (on_success) on_success(); throw OtaRestart{}; }
+    }
+    std::function<void()> on_success, on_skip;
 };
 
 // ---------------- HAS2_Wifi ----------------

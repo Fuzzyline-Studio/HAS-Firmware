@@ -6,6 +6,7 @@
 #include "duct.ino"
 #include "duct_function.ino"
 #include "game_state.ino"
+#include "ota.ino"
 #include "sensor.ino"
 #include "timer.ino"
 #endif

@@ -13,6 +13,10 @@ EspClass ESP;
 DynamicJsonDocument my(4096), tag(1024), shift_machine(1024);
 std::vector<std::string> g_sends;
 std::map<std::string, std::string> g_tag_roles;
+OtaStubMode g_ota_mode = OTA_STUB_SKIP;
+std::vector<std::string> g_ota_urls;
+int g_ota_checks = 0;
+int g_ota_current = -1;
 
 // PlatformIO와 같은 묶음 파일을 쓴다. 함수 선언은 duct.h에 있어야 한다.
 #include "../duct_pio.cpp"
@@ -333,6 +337,123 @@ static void t_lockdown_during_cooldown_resumes()
 }
 
 //------------------------------------------------------------------ runner
+//------------------------------------------------------------------ OTA
+static std::string otaUrl(const char *tag, const char *suffix)
+{
+    return std::string(OTA_BASE_URL) + tag + "/" + HAS_PROFILE + suffix;
+}
+
+static bool otaUrlsAre(const char *tag)
+{
+    return g_ota_urls.size() == 3 &&
+           g_ota_urls[0] == otaUrl(tag, ".bin") &&
+           g_ota_urls[1] == otaUrl(tag, ".version.txt") &&
+           g_ota_urls[2] == otaUrl(tag, ".sig");
+}
+
+static void t_ota_parse()
+{
+    struct Case { const char *state; OtaRequest expect; const char *tag; };
+    const Case cases[] = {
+        {"github",         OTA_VALID,       "duct-prd"},
+        {"github_prd",     OTA_VALID,       "duct-prd"},
+        {"github_rc",      OTA_VALID,       "duct-rc"},
+        {"github_dev",     OTA_VALID,       "duct-dev"},
+        {"github@35",      OTA_VALID,       "duct-v35"},
+        {"github@123456",  OTA_VALID,       "duct-v123456"},
+        {"github_x",       OTA_INVALID,     ""},
+        {"github_",        OTA_INVALID,     ""},
+        {"github@",        OTA_INVALID,     ""},
+        {"github@abc",     OTA_INVALID,     ""},
+        {"github@1234567", OTA_INVALID,     ""},
+        {"github@035",     OTA_INVALID,     ""},
+        {"github_rc@35",   OTA_INVALID,     ""},
+        {"githubx",        OTA_NOT_REQUEST, ""},
+        {"activate",       OTA_NOT_REQUEST, ""},
+        {"",               OTA_NOT_REQUEST, ""},
+    };
+    for (const Case &c : cases) {
+        char tag[24] = "";
+        OtaRequest r = ParseOtaRequest(c.state, tag, sizeof(tag));
+        if (r != c.expect || (r == OTA_VALID && strcmp(tag, c.tag) != 0)) {
+            printf("    FAIL \"%s\" -> %d \"%s\"\n", c.state, (int)r, tag);
+            g_fails++;
+        }
+    }
+    CHECK(ParseOtaRequest(nullptr, nullptr, 0) == OTA_NOT_REQUEST);
+}
+
+static void t_ota_prd_urls()
+{
+    boot();
+    server("device_state", "github");
+    CHECK(g_ota_checks == 1);
+    CHECK(otaUrlsAre("duct-prd"));
+    CHECK(g_ota_current == FIRMWARE_VER);
+}
+
+static void t_ota_channels_and_pin()
+{
+    boot();
+    const char *states[] = {"github_rc", "github_dev", "github@35"};
+    const char *tags[] = {"duct-rc", "duct-dev", "duct-v35"};
+    for (int i = 0; i < 3; i++) {
+        server("device_state", "setting");   // 값이 바뀌어야 다시 감지된다
+        server("device_state", states[i]);
+        CHECK(otaUrlsAre(tags[i]));
+    }
+    CHECK(g_ota_checks == 3);
+}
+
+static void t_ota_skip_reports_setting()
+{
+    boot();
+    g_ota_mode = OTA_STUB_SKIP;
+    server("device_state", "github");
+    CHECK(sent("device_state=setting"));
+    CHECK(!sent("device_state=ota_error"));
+}
+
+static void t_ota_failure_reports_error()
+{
+    boot();
+    g_ota_mode = OTA_STUB_FAIL;
+    server("device_state", "github_rc");
+    CHECK(sent("device_state=ota_error"));
+    CHECK(!sent("device_state=setting"));
+}
+
+static void t_ota_success_reports_setting_and_restarts()
+{
+    boot();
+    g_ota_mode = OTA_STUB_SUCCESS;
+    bool restarted = false;
+    try {
+        server("device_state", "github_dev");
+    } catch (const OtaRestart &) {
+        restarted = true;
+    }
+    CHECK(restarted);
+    CHECK(sent("device_state=setting"));
+    CHECK(!sent("device_state=ota_error"));
+}
+
+static void t_ota_invalid_reports_error_without_download()
+{
+    boot();
+    server("device_state", "github_x");
+    CHECK(g_ota_checks == 0);
+    CHECK(sent("device_state=ota_error"));
+}
+
+static void t_ota_githubx_is_not_a_request()
+{
+    boot();
+    server("device_state", "githubx");
+    CHECK(g_ota_checks == 0);
+    CHECK(!sentDeviceState());
+}
+
 struct Test { const char *name; void (*fn)(); };
 static const Test TESTS[] = {
     {"봉쇄 중 내부 스위치 (제보 재현)",            t_reported_switch_in_lockdown},
@@ -348,6 +469,14 @@ static const Test TESTS[] = {
     {"[회귀] 봉쇄 아님: RFID 사용 후 쿨타임 복구",  t_rfid_normal},
     {"[회귀] 봉쇄 아님: 쿨타임 중 MMMM",            t_mmmm_normal_cooldown},
     {"[회귀] 쿨타임 중 봉쇄 → 해제 시 이어서 진행", t_lockdown_during_cooldown_resumes},
+    {"OTA 요청 해석 (채널, 버전 고정, 잘못된 값)",  t_ota_parse},
+    {"OTA github → prd 주소와 현재 버전",          t_ota_prd_urls},
+    {"OTA github_rc / github_dev / github@35 주소", t_ota_channels_and_pin},
+    {"OTA 스킵 → setting",                          t_ota_skip_reports_setting},
+    {"OTA 실패 → ota_error",                        t_ota_failure_reports_error},
+    {"OTA 성공 → setting 후 재부팅",                t_ota_success_reports_setting_and_restarts},
+    {"OTA 잘못된 요청 → 다운로드 없이 ota_error",   t_ota_invalid_reports_error_without_download},
+    {"githubx 는 OTA 요청이 아님",                  t_ota_githubx_is_not_a_request},
 };
 
 int main()
