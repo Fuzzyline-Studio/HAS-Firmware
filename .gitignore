@@ -1,0 +1,7 @@
+.pio/
+dist/
+.cache/
+__pycache__/
+*.pyc
+.DS_Store
+devices/*/secrets.h
