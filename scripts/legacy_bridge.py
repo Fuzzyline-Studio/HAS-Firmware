@@ -86,6 +86,10 @@ def main(argv: list | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "check-key":
+        if not os.environ.get("HMAC_SECRET"):
+            print("이 셸에 HMAC_SECRET이 없습니다. 같은 터미널에서 먼저 실행하세요: "
+                  "read -rs HMAC_SECRET && export HMAC_SECRET")
+            return 2
         ok = check_key(Path(args.bin).read_bytes(), Path(args.sig).read_bytes(), require_secret(os.environ))
         print("MATCH" if ok else "MISMATCH")
         return 0 if ok else 1

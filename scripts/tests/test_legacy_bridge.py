@@ -45,6 +45,18 @@ class LegacyBridgeTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 stage(34, "store2-city", release, release)
 
+    def test_check_key_without_secret_explains_shell(self):
+        import io
+        import os
+        from contextlib import redirect_stdout
+        from unittest import mock
+        from legacy_bridge import main
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {}, clear=True), redirect_stdout(out):
+            code = main(["check-key", "--bin", "x.bin", "--sig", "x.sig"])
+        self.assertEqual(code, 2)
+        self.assertIn("read -rs HMAC_SECRET", out.getvalue())
+
     def test_check_live(self):
         info = {"version": 34, "profiles": {"store2-city": {"sha256": sha(b"BIN"), "sig_sha256": sha(b"SIG")}}}
         good = {f"{LEGACY_BASE_URL}/version.txt": b"34", f"{LEGACY_BASE_URL}/update.bin": b"BIN",
