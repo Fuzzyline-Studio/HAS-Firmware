@@ -1,0 +1,4 @@
+# 매장 USB ZIP에 넣는 Windows용 esptool (Espressif 공식 릴리스)
+version=4.8.1
+url=https://github.com/espressif/esptool/releases/download/v4.8.1/esptool-v4.8.1-win64.zip
+sha256=2483d409e241d8826ae0ff023eecf31a7d4de6c10ca5ee855b1420cdfd53aaf6
