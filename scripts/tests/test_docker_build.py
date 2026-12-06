@@ -25,9 +25,17 @@ class DockerBuildTest(unittest.TestCase):
         self.assertNotIn("--user", cmd)
         self.assertEqual(cmd[-3:], ["img@sha256:abc", "python", "scripts/build.py"])
 
-    def test_linux_runs_as_caller(self):
-        cmd = docker_build.docker_command("img", ["true"], {}, "Linux", "1000:1000")
-        self.assertEqual(cmd[cmd.index("--user") + 1], "1000:1000")
+    def test_linux_runs_as_root_then_returns_ownership(self):
+        # PlatformIO가 /opt/platformio 안 root 소유 파일의 시각·권한을 바꾸므로 컨테이너는 root로 돈다.
+        # 끝나면 만든 파일을 호출한 사용자에게 돌려준다.
+        cmd = docker_build.docker_command("img", ["python", "scripts/build.py"], {}, "Linux", "1000:1000")
+        self.assertNotIn("--user", cmd)
+        self.assertIn("HAS_UID_GID=1000:1000", cmd)
+        image_at = cmd.index("img")
+        self.assertLess(cmd.index("HAS_UID_GID=1000:1000"), image_at, "환경변수는 이미지 이름 앞에 와야 한다")
+        self.assertEqual(cmd[image_at + 1:image_at + 3], ["sh", "-c"])
+        self.assertIn("chown -R", cmd[image_at + 3])
+        self.assertEqual(cmd[-2:], ["python", "scripts/build.py"])
 
     def test_image_override(self):
         self.assertEqual(docker_build.read_image({"HAS_BUILDER_IMAGE": "local:tag"}), "local:tag")

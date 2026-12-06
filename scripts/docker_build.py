@@ -44,16 +44,27 @@ def source_date_epoch(env=os.environ) -> str:
     ).stdout.strip()
 
 
+# Linux에서 컨테이너가 만든 파일을 호출한 사용자에게 돌려준다(Mac/Windows Docker Desktop은 알아서 맞춘다).
+_RETURN_OWNERSHIP = (
+    'rc=0; "$@" || rc=$?; '
+    'chown -R "$HAS_UID_GID" /work/dist /work/devices/*/.pio 2>/dev/null || true; '
+    'exit $rc'
+)
+
+
 def docker_command(image: str, command: list, env, system: str, uid_gid: str | None) -> list:
+    # 컨테이너는 항상 root로 돈다. PlatformIO 플랫폼이 빌드 끝에 /opt/platformio 안 root 소유 파일
+    # (pioarduino-build.py)의 시각·권한을 복사하므로 다른 사용자로 돌리면 실패한다.
     cmd = [
         "docker", "run", "--rm", "--platform", "linux/amd64", "--network", "none",
         "--mount", f"type=bind,source={REPO},target=/work", "-w", "/work",
     ]
-    if system == "Linux" and uid_gid:
-        cmd += ["--user", uid_gid]
     for key in PASS_ENV:
         if env.get(key):
             cmd += ["-e", f"{key}={env[key]}"]
+    if system == "Linux" and uid_gid:
+        cmd += ["-e", f"HAS_UID_GID={uid_gid}", image, "sh", "-c", _RETURN_OWNERSHIP, "sh"]
+        return cmd + list(command)
     return cmd + [image] + list(command)
 
 
