@@ -1,0 +1,49 @@
+name: Promote
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: 장치
+        type: choice
+        options: [duct]
+      version:
+        description: 버전 번호 (예 34)
+        type: string
+        required: true
+      channel:
+        description: 채널 (rc = QA, prd = 매장)
+        type: choice
+        options: [rc, prd]
+      profiles:
+        description: all 또는 쉼표로 구분한 프로필
+        type: string
+        default: all
+      skip_rc_check:
+        description: "prd: rc 확인 건너뛰기 (롤백용)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.channel == 'prd' && 'production' || 'qa' }}
+    concurrency:
+      group: promote-${{ inputs.device }}-${{ inputs.channel }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 승격
+        env:
+          DEVICE: ${{ inputs.device }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+          PROFILES: ${{ inputs.profiles }}
+          SKIP_RC: ${{ inputs.skip_rc_check }}
+        run: |
+          ARGS=(--device "$DEVICE" --version "$VERSION" --channel "$CHANNEL" --profiles "$PROFILES")
+          if [ "$SKIP_RC" = "true" ]; then ARGS+=(--skip-rc-check); fi
+          python3 scripts/promote.py "${ARGS[@]}"

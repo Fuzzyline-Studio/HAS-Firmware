@@ -1,0 +1,44 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:   # builder-image.yml이 digest PR 브랜치에서 실행한다
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: 스크립트 단위 테스트
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: 빌드 이미지 확인
+        id: image
+        run: python3 scripts/docker_build.py --check-image >> "$GITHUB_OUTPUT"
+      - name: GHCR 로그인
+        if: steps.image.outputs.has_image == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 장치 호스트 테스트
+        if: steps.image.outputs.has_image == 'true'
+        run: |
+          for device in $(python3 scripts/firmware_targets.py devices); do
+            python3 scripts/docker_build.py python "devices/$device/tests/run_tests.py"
+          done
+      - name: 장치×프로필 빌드 (예제 키)
+        if: steps.image.outputs.has_image == 'true'
+        run: |
+          for device in $(python3 scripts/firmware_targets.py devices); do
+            python3 scripts/write_secrets.py --device "$device"
+          done
+          python3 scripts/docker_build.py python scripts/build.py --all
+      - name: 빌드 이미지 없음 안내
+        if: steps.image.outputs.has_image != 'true'
+        run: echo "::notice::toolchain/builder-image.txt가 비어 있어 장치 테스트와 빌드를 건너뛰었습니다."
