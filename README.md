@@ -49,4 +49,3 @@ python scripts/docker_build.py python scripts/build.py --device duct   # dist/du
 - 덕트: `devices/duct/README.md`
 - QA 공간 요구사항: `docs/qa-space.md`
 - 현장 덕트 이전(브리지): `docs/duct-migration.md`
-- 설계: `docs/superpowers/specs/2026-12-05-duct-pilot-design.md`
