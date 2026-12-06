@@ -438,6 +438,27 @@ static void t_ota_success_reports_setting_and_restarts()
     CHECK(!sent("device_state=ota_error"));
 }
 
+// 서버가 기기의 결과 보고를 my에 다시 내려주지 않아도(또는 보고 전송이 실패해도),
+// 운영자가 같은 요청을 다시 보내면 OTA가 다시 실행돼야 한다.
+static void t_ota_retry_same_request_after_failure()
+{
+    boot();
+    g_ota_mode = OTA_STUB_FAIL;
+    server("device_state", "github_rc");
+    CHECK(g_ota_checks == 1);
+    server("device_state", "github_rc");   // 다른 값을 거치지 않고 같은 요청을 다시 보냄
+    CHECK(g_ota_checks == 2);
+}
+
+static void t_ota_retry_same_request_after_skip()
+{
+    boot();
+    g_ota_mode = OTA_STUB_SKIP;
+    server("device_state", "github");
+    server("device_state", "github");
+    CHECK(g_ota_checks == 2);
+}
+
 static void t_ota_invalid_reports_error_without_download()
 {
     boot();
@@ -475,6 +496,8 @@ static const Test TESTS[] = {
     {"OTA 스킵 → setting",                          t_ota_skip_reports_setting},
     {"OTA 실패 → ota_error",                        t_ota_failure_reports_error},
     {"OTA 성공 → setting 후 재부팅",                t_ota_success_reports_setting_and_restarts},
+    {"OTA 실패 뒤 같은 요청 다시 → 다시 실행",      t_ota_retry_same_request_after_failure},
+    {"OTA 스킵 뒤 같은 요청 다시 → 다시 실행",      t_ota_retry_same_request_after_skip},
     {"OTA 잘못된 요청 → 다운로드 없이 ota_error",   t_ota_invalid_reports_error_without_download},
     {"githubx 는 OTA 요청이 아님",                  t_ota_githubx_is_not_a_request},
 };

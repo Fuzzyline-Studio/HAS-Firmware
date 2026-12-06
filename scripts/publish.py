@@ -42,6 +42,15 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def expect_signing_key(app: bytes, profile: str, secret: str) -> None:
+    """바이너리 안의 검증 키(secrets.h)가 서명할 키와 같은지 확인한다.
+    예제 키로 빌드된 바이너리를 실제 키로 서명해 내보내면, 받은 장치는 이후 OTA를 모두 거부해 USB로만 복구된다."""
+    if PLACEHOLDER.encode("ascii") in app:
+        raise SystemExit(f"{profile}: 바이너리가 예제 키로 빌드됐습니다. write_secrets.py --require-real 후 다시 빌드하세요.")
+    if secret.encode("utf-8") not in app:
+        raise SystemExit(f"{profile}: 바이너리 안의 검증 키가 서명 키와 다릅니다. 게시하지 않습니다.")
+
+
 def stage_release(device: Device, version: int, dist: Path, secret: str, commit: str, image: str, epoch: str) -> Path:
     out = dist / "release" / version_tag(device.name, version)
     out.mkdir(parents=True, exist_ok=True)
@@ -58,6 +67,7 @@ def stage_release(device: Device, version: int, dist: Path, secret: str, commit:
     for profile in device.profiles:
         app = (dist / device.name / profile / "firmware.bin").read_bytes()
         expect_marker(app, profile, version)   # 프로필과 버전이 바이너리에 실제로 들어갔는지
+        expect_signing_key(app, profile, secret)
         bin_name, sig_name, version_name = asset_names(profile)
         signature = sign(app, secret)
         (out / bin_name).write_bytes(app)

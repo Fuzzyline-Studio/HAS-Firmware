@@ -3,7 +3,7 @@
 
   python3 scripts/promote.py --device duct --version 34 --channel dev --profiles all
   python3 scripts/promote.py --device duct --version 34 --channel prd --profiles store3-error
-  python3 scripts/promote.py --device duct --version 33 --channel prd --profiles all --skip-rc-check   # 롤백
+  python3 scripts/promote.py --device duct --version 34 --channel prd --profiles all --skip-rc-check   # 롤백 (예: v35 → v34)
 
 prd 규칙: 그 프로필의 rc 현재 버전이 요청 버전과 같아야 한다(QA를 거친 버전만). 롤백은 --skip-rc-check.
 복사 순서: .bin → .sig → .version.txt (장치가 새 번호를 볼 때 새 바이너리가 이미 있도록)

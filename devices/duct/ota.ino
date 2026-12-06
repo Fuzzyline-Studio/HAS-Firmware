@@ -49,6 +49,14 @@ String OtaAssetUrl(const char *tag, const char *suffix)
 
 static bool ota_skipped = false;
 
+// 결과를 서버에 보내고 기기의 my에도 같은 값을 적는다. DataChange가 cur = my로 이 값을 기억해야
+// 서버가 보고를 다시 내려주지 않거나 보고 전송이 실패해도, 같은 github… 요청을 다시 받으면 변경으로 감지한다.
+static void ReportOtaState(const String &device_name, const char *state)
+{
+  has2wifi.Send(device_name, "device_state", state);
+  my["device_state"] = state;
+}
+
 bool HandleOtaRequest(const char *state)
 {
   char tag[24];
@@ -58,7 +66,7 @@ bool HandleOtaRequest(const char *state)
   String device_name = (String)(const char *)my["device_name"];
   if (request == OTA_INVALID) {
     Serial.println("[OTA] 잘못된 요청");
-    has2wifi.Send(device_name, "device_state", "ota_error");
+    ReportOtaState(device_name, "ota_error");
     return true;
   }
 
@@ -72,15 +80,15 @@ bool HandleOtaRequest(const char *state)
   ota.setLogStream(Serial);
   ota_skipped = false;
   ota.setOnSuccess([device_name]() {
-    has2wifi.Send(device_name, "device_state", "setting");
+    ReportOtaState(device_name, "setting");
   });
   ota.setOnSkip([device_name]() {
     ota_skipped = true;
-    has2wifi.Send(device_name, "device_state", "setting");
+    ReportOtaState(device_name, "setting");
   });
   ota.check();  // 설치에 성공하면 재부팅되어 여기로 돌아오지 않는다
   if (!ota_skipped) {
-    has2wifi.Send(device_name, "device_state", "ota_error");
+    ReportOtaState(device_name, "ota_error");
   }
   return true;
 }

@@ -18,12 +18,14 @@ from publish import publish, require_secret, sign, stage_release  # noqa: E402
 DUCT = get_device("duct")
 
 
-def make_dist(root: Path) -> Path:
+def make_dist(root: Path, embedded_key: bytes = b"key") -> Path:
+    """가짜 빌드 결과. 실제 펌웨어처럼 secrets.h의 키 문자열이 바이너리에 들어 있다."""
     dist = root / "dist"
     for profile in DUCT.profiles:
         out = dist / "duct" / profile
         out.mkdir(parents=True)
-        app = bytes([0xE9, 6, 2, 0x2F]) + bytes(20) + f"[BOOT] profile={profile} fw=34".encode() + b"\x00"
+        app = (bytes([0xE9, 6, 2, 0x2F]) + bytes(20) + f"[BOOT] profile={profile} fw=34".encode()
+               + b"\x00" + embedded_key + b"\x00")
         (out / "firmware.bin").write_bytes(app)
     return dist
 
@@ -63,6 +65,19 @@ class PublishTest(unittest.TestCase):
                 bytes([0xE9, 6, 2, 0x2F]) + bytes(20) + b"[BOOT] profile=store3-error fw=34")
             with self.assertRaises(SystemExit):
                 stage_release(DUCT, 34, dist, "key", "abc", "img", "1")
+
+    def test_stage_refuses_binary_built_with_example_key(self):
+        # 예제 키로 빌드된 바이너리를 실제 키로 서명해 내보내면, 받은 장치는 이후 OTA를 모두 거부한다.
+        with tempfile.TemporaryDirectory() as d:
+            dist = make_dist(Path(d), embedded_key=b"CHANGE_THIS_TO_YOUR_SECRET")
+            with self.assertRaises(SystemExit):
+                stage_release(DUCT, 34, dist, "key", "abc", "img", "1")
+
+    def test_stage_refuses_binary_without_signing_key(self):
+        with tempfile.TemporaryDirectory() as d:
+            dist = make_dist(Path(d), embedded_key=b"older-field-secret")
+            with self.assertRaises(SystemExit):
+                stage_release(DUCT, 34, dist, "new-release-secret", "abc", "img", "1")
 
     def test_stage_refuses_wrong_version(self):
         with tempfile.TemporaryDirectory() as d:
