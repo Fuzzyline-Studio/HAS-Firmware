@@ -45,17 +45,41 @@ class LegacyBridgeTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 stage(34, "store2-city", release, release)
 
-    def test_check_key_without_secret_explains_shell(self):
+    def _run_check_key(self, args, env):
         import io
         import os
         from contextlib import redirect_stdout
         from unittest import mock
         from legacy_bridge import main
         out = io.StringIO()
-        with mock.patch.dict(os.environ, {}, clear=True), redirect_stdout(out):
-            code = main(["check-key", "--bin", "x.bin", "--sig", "x.sig"])
+        with mock.patch.dict(os.environ, env, clear=True), redirect_stdout(out):
+            code = main(["check-key"] + args)
+        return code, out.getvalue()
+
+    def test_check_key_reads_secrets_h_when_env_missing(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "fw.bin").write_bytes(b"fw")
+            (root / "fw.sig").write_bytes(sign(b"fw", "field-key-1"))
+            (root / "secrets.h").write_text('#ifndef SECRETS_H\n#define HMAC_SECRET "field-key-1"\n#endif\n')
+            args = ["--bin", str(root / "fw.bin"), "--sig", str(root / "fw.sig"), "--secrets-h", str(root / "secrets.h")]
+            code, out = self._run_check_key(args, {})
+            self.assertEqual(code, 0)
+            self.assertIn("MATCH", out)
+            self.assertNotIn("field-key-1", out, "키 값은 출력하지 않는다")
+
+    def test_check_key_refuses_example_secrets_h(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "secrets.h").write_text('#define HMAC_SECRET "CHANGE_THIS_TO_YOUR_SECRET"\n')
+            code, out = self._run_check_key(["--bin", "x", "--sig", "y", "--secrets-h", str(root / "secrets.h")], {})
+            self.assertEqual(code, 2)
+            self.assertIn("예제 키", out)
+
+    def test_check_key_without_any_secret_explains(self):
+        code, out = self._run_check_key(["--bin", "x", "--sig", "y", "--secrets-h", "/nonexistent/secrets.h"], {})
         self.assertEqual(code, 2)
-        self.assertIn("read -rs HMAC_SECRET", out.getvalue())
+        self.assertIn("secrets.h", out)
 
     def test_check_live(self):
         info = {"version": 34, "profiles": {"store2-city": {"sha256": sha(b"BIN"), "sig_sha256": sha(b"SIG")}}}

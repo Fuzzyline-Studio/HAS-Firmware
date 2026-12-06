@@ -2,7 +2,8 @@
 """현장 덕트 브리지 도구 (docs/duct-migration.md).
 
   # 1) 옛 펌웨어 키 확인: 키 값은 출력하지 않고 MATCH/MISMATCH만
-  HMAC_SECRET=... python3 scripts/legacy_bridge.py check-key --bin update.bin --sig update.sig
+  #    키는 환경변수 HMAC_SECRET, 없으면 devices/duct/secrets.h(git이 무시하는 파일)에서 읽는다.
+  python3 scripts/legacy_bridge.py check-key --bin update.bin --sig update.sig
 
   # 2) 버전 릴리스 파일을 옛 레포 작업 폴더에 update.bin/update.sig/version.txt로 놓기 (git 작업은 하지 않음)
   python3 scripts/legacy_bridge.py stage --version 34 --profile store3-error --release-dir <받은 duct-v34> --legacy-dir ../updated_duct
@@ -17,16 +18,28 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import shutil
 import sys
 import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from publish import require_secret, sign  # noqa: E402
+from firmware_targets import REPO  # noqa: E402
+from publish import sign  # noqa: E402
 from release_names import asset_names  # noqa: E402
+from write_secrets import PLACEHOLDER  # noqa: E402
 
 LEGACY_BASE_URL = "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_duct/main"
+DEFAULT_SECRETS_H = REPO / "devices" / "duct" / "secrets.h"
+
+
+def read_header_secret(path: Path) -> str | None:
+    """secrets.h의 #define HMAC_SECRET "..." 값을 읽는다. 파일이나 정의가 없으면 None."""
+    if not path.is_file():
+        return None
+    match = re.search(r'#define\s+HMAC_SECRET\s+"([^"]*)"', path.read_text(encoding="utf-8", errors="replace"))
+    return match.group(1) if match else None
 
 
 def _sha(data: bytes) -> str:
@@ -73,6 +86,7 @@ def main(argv: list | None = None) -> int:
     p_key = sub.add_parser("check-key")
     p_key.add_argument("--bin", required=True)
     p_key.add_argument("--sig", required=True)
+    p_key.add_argument("--secrets-h", default=str(DEFAULT_SECRETS_H), help="HMAC_SECRET 환경변수가 없을 때 읽을 파일")
     p_stage = sub.add_parser("stage")
     p_stage.add_argument("--version", type=int, required=True)
     p_stage.add_argument("--profile", required=True)
@@ -86,12 +100,18 @@ def main(argv: list | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "check-key":
-        if not os.environ.get("HMAC_SECRET"):
-            print("이 셸에 HMAC_SECRET이 없습니다. 같은 터미널에서 먼저 실행하세요: "
-                  "read -rs HMAC_SECRET && export HMAC_SECRET")
+        secret, source = os.environ.get("HMAC_SECRET", ""), "환경변수 HMAC_SECRET"
+        if not secret:
+            secret, source = read_header_secret(Path(args.secrets_h)) or "", args.secrets_h
+        if not secret:
+            print(f"키가 없습니다. {args.secrets_h}에 #define HMAC_SECRET \"...\"을 넣거나, "
+                  "같은 터미널에서 read -rs HMAC_SECRET && export HMAC_SECRET 를 먼저 실행하세요.")
             return 2
-        ok = check_key(Path(args.bin).read_bytes(), Path(args.sig).read_bytes(), require_secret(os.environ))
-        print("MATCH" if ok else "MISMATCH")
+        if secret == PLACEHOLDER:
+            print(f"{source}의 키가 아직 예제 키(CHANGE_THIS_TO_YOUR_SECRET)입니다. 현장 키로 바꾼 뒤 다시 실행하세요.")
+            return 2
+        ok = check_key(Path(args.bin).read_bytes(), Path(args.sig).read_bytes(), secret)
+        print(f"{'MATCH' if ok else 'MISMATCH'}  (키 출처: {source}, 키 값은 출력하지 않음)")
         return 0 if ok else 1
     if args.cmd == "stage":
         for name, digest in stage(args.version, args.profile, Path(args.release_dir), Path(args.legacy_dir)).items():

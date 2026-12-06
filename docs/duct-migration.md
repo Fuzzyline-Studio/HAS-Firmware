@@ -5,13 +5,14 @@
 
 ## 0. 준비
 
-1. 키 확인 (키 값은 출력되지 않는다)
+1. 키 확인 (키 값은 출력되지 않는다). 현장 키를 `devices/duct/secrets.h`(git이 무시하는 파일)의 `#define HMAC_SECRET "..."`에 넣고 레포 폴더에서 실행한다. 키를 명령줄에 직접 적으면 셸 기록에 남으니 적지 않는다.
    ```bash
    git -C ../updated_duct show a525de5:update.bin > /tmp/v33.bin && git -C ../updated_duct show a525de5:update.sig > /tmp/v33.sig
-   HMAC_SECRET=... python3 scripts/legacy_bridge.py check-key --bin /tmp/v33.bin --sig /tmp/v33.sig   # 3호점
+   python3 scripts/legacy_bridge.py check-key --bin /tmp/v33.bin --sig /tmp/v33.sig   # 3호점
    git -C ../updated_duct show 8691629:update.bin > /tmp/v32.bin && git -C ../updated_duct show 8691629:update.sig > /tmp/v32.sig
-   HMAC_SECRET=... python3 scripts/legacy_bridge.py check-key --bin /tmp/v32.bin --sig /tmp/v32.sig   # 2호점 city
+   python3 scripts/legacy_bridge.py check-key --bin /tmp/v32.bin --sig /tmp/v32.sig   # 2호점 city
    ```
+   확인이 끝나면 로컬 빌드끼리 비교할 때를 위해 `cp devices/duct/secrets.h.example devices/duct/secrets.h`로 예제 키로 되돌려도 된다.
    둘 다 `MATCH`여야 한다. 2호점 badland는 USB로 올린 v32라 미리 확인할 수 없다.
 2. 프로필마다 해당 매장 덕트 한 대에 `duct-v34-<프로필>-usb.zip`을 설치한다. 부팅, WiFi, 서버, 태그 동작을 확인한 뒤 `github_dev`와 `github@34`(같은 버전 → `setting`)를 확인한다.
 3. Promote로 v34를 rc, 이어서 prd로 반영한다(이 시험을 v34의 QA로 본다).
