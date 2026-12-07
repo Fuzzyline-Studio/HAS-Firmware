@@ -9,3 +9,24 @@ QA 공간은 아직 없다. 만들 때는 아래를 지킨다. rc 채널 버전�
 - QA 서버 DB에 QA 장치를 등록한다. 장치는 MAC으로 자기 행을 찾는다.
 - badland와 city를 동시에 시험하려면 공유기 두 대(SSID 두 개)와 서버 두 대(.43, .44)가 필요하다.
 - QA 장치에는 `github_rc`를 보낸다. 시험이 끝나면 Actions → Promote에서 그 버전을 prd로 올린다.
+
+## 매장 서버 없이 시험하기 (사무실·QA 공간)
+
+`tools/mock_store_server.py`가 매장 서버(`has2.php`)를 흉내 낸다. 실제 서버와 DB 없이 장치의 부팅, WiFi, 서버 통신, OTA 전 과정을 시험할 수 있다.
+
+준비 (badland 계열 프로필 예시):
+
+1. 공유기: 내부망 `172.30.1.1/24`, WiFi 이름 `badland_shoot`, 비밀번호는 매장과 같게, 인터넷 연결(GitHub에서 받기 위해). 매장 네트워크와 연결하지 않는다.
+2. 서버를 돌릴 PC: 이 공유기에 연결하고 IP를 `172.30.1.43`(city 프로필이면 `.44`)으로 고정한다.
+3. 서버 실행: `python3 tools/mock_store_server.py` (포트 80). 처음 접속한 장치는 `DT_TEST`라는 이름으로 등록된다.
+4. 장치(TTGO T1 보드만 있어도 됨)를 USB로 연결해 시험할 빌드를 올린다.
+
+시험 조종 (다른 터미널에서):
+
+```bash
+curl "http://172.30.1.43/control/set?column=device_state&value=github_dev"   # OTA 요청
+curl "http://172.30.1.43/control/state"                                       # 장치 행과 장치가 보낸 값
+```
+
+- 기본 동작은 장치가 직접 보낸 값(`ota_error`, `setting` 등)에는 Loop 표시를 올리지 않는다. 실제 서버가 그 값을 다시 내려주지 않는 가장 까다로운 경우를 흉내 낸 것이다. 반대 경우는 `--echo-own-sends`로 시험한다.
+- 카드 태그(`Receive`)는 항상 `role=player`로 답한다. 술래·봉쇄 같은 게임 흐름은 실제 서버에서 시험한다.
