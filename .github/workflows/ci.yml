@@ -39,6 +39,12 @@ jobs:
             python3 scripts/write_secrets.py --device "$device"
           done
           python3 scripts/docker_build.py python scripts/build.py --all
+      # 벤치 초안은 배포 장치 목록에 등록하지 않고 같은 오프라인 이미지에서 검사한다.
+      - name: 복도 동글 호스트 테스트와 ESP32-S3 빌드
+        if: steps.image.outputs.has_image == 'true'
+        run: |
+          python3 scripts/docker_build.py python devices/ble-beacon/tests/run_tests.py
+          python3 scripts/docker_build.py pio run -d devices/ble-beacon -e store1-origin -j 4
       - name: 빌드 이미지 없음 안내
         if: steps.image.outputs.has_image != 'true'
         run: echo "::notice::toolchain/builder-image.txt가 비어 있어 장치 테스트와 빌드를 건너뛰었습니다."
