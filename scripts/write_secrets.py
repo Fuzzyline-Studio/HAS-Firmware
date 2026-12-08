@@ -31,7 +31,11 @@ def main(argv: list | None = None) -> int:
     parser.add_argument("--device", required=True)
     parser.add_argument("--require-real", action="store_true")
     args = parser.parse_args(argv)
-    device_dir = REPO / get_device(args.device).directory
+    device = get_device(args.device)
+    if not device.ota:
+        print(f"{device.name}: OTA를 쓰지 않는 장치라 secrets.h가 필요 없습니다.")
+        return 0
+    device_dir = REPO / device.directory
     target = device_dir / "secrets.h"
     if args.require_real:
         secret = os.environ.get("HMAC_SECRET", "")

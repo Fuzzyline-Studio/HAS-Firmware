@@ -79,6 +79,16 @@ class PublishTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 stage_release(DUCT, 34, dist, "new-release-secret", "abc", "img", "1")
 
+    def test_stage_usb_only_device_skips_key_check(self):
+        # OTA를 쓰지 않는 장치는 바이너리에 키가 없다. 키 검사 없이 서명만 붙인다.
+        from dataclasses import replace
+        usb_only = replace(DUCT, ota=False)
+        with tempfile.TemporaryDirectory() as d:
+            dist = make_dist(Path(d), embedded_key=b"")
+            out = stage_release(usb_only, 34, dist, "key", "abc", "img", "1")
+            app = (dist / "duct" / "store3-error" / "firmware.bin").read_bytes()
+            self.assertEqual((out / "store3-error.sig").read_bytes(), sign(app, "key"))
+
     def test_stage_refuses_wrong_version(self):
         with tempfile.TemporaryDirectory() as d:
             dist = make_dist(Path(d))   # 바이너리는 fw=34
