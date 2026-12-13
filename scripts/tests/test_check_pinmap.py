@@ -160,6 +160,12 @@ class CollectProblemsTest(unittest.TestCase):
             (template / "pinmap.md").write_text("엉망", encoding="utf-8")
             self.assertEqual(collect_problems(root), [])
 
+    def test_underscore_folder_with_subfolder_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "hardware" / "_template" / "source").mkdir(parents=True)
+            self.assertEqual(collect_problems(root), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -70,7 +70,8 @@ def collect_problems(repo: Path) -> list[str]:
     hardware = repo / "hardware"
     if not hardware.is_dir():
         return problems
-    for board in sorted(p for p in hardware.glob("*/*") if p.is_dir()):
+    # `_`로 시작하는 폴더(_template 등)는 보드가 아니다
+    for board in sorted(p for p in hardware.glob("*/*") if p.is_dir() and not p.parent.name.startswith("_")):
         device = board.parent.name
         label = f"{device}/{board.name}"
         readme = board / "README.md"

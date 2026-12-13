@@ -35,6 +35,10 @@ hardware/
 - `firmware: current` — 지금 `devices/<장치>` 펌웨어가 이 보드에서 그대로 돈다. CI가 `pinmap.md` 핀 표를 `library_and_pin.h`와 대조한다.
 - `firmware: unsupported` — 핀이 달라 지금 펌웨어가 대응하지 않는다. 검사에서 빠진다. 대응표 펌웨어 칸에 "미대응"으로 적는다.
 
+펌웨어가 아직 레포에 없는 장치(`devices/<장치>` 없음)는 `current`로 둔다. 검사는 건너뛰고, `devices/<장치>`가 생기는 PR부터 대조한다.
+
+`hardware/<장치>/` 아래 폴더는 모두 보드 버전으로 본다. `_`로 시작하는 폴더(`_template`)만 빠진다.
+
 한 장치에 핀이 다른 `current` 버전이 둘 생기면 검사가 실패한다. 그때 펌웨어에서 보드 버전을 구분하는 방법을 설계한다.
 
 ## 새 보드 버전 추가
