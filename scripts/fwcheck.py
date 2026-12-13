@@ -19,6 +19,8 @@ _MARKER = re.compile(rb"\[BOOT\] profile=([a-z0-9-]+) fw=([0-9]+)")
 _MODES = {0: "QIO", 1: "QOUT", 2: "DIO", 3: "DOUT"}
 _SIZES = {0: "1MB", 1: "2MB", 2: "4MB", 3: "8MB", 4: "16MB"}
 _FREQS = {0: "40m", 1: "26m", 2: "20m", 0xF: "80m"}
+# 옛 채널(Fuzzyline-HAS2 레포)과 옛 파티션 OTA의 흔적. 새 펌웨어 바이너리에 있으면 안 된다(설계 11절).
+LEGACY_STRINGS = (b"raw.githubusercontent.com/Fuzzyline-HAS2", b"partition_version.txt")
 
 
 def find_boot_marker(app: bytes) -> tuple | None:
@@ -49,6 +51,10 @@ def image_header(app: bytes) -> dict:
         "size": _SIZES.get(app[3] >> 4, str(app[3] >> 4)),
         "freq": _FREQS.get(app[3] & 0xF, str(app[3] & 0xF)),
     }
+
+
+def find_legacy_strings(app: bytes) -> list[str]:
+    return [s.decode("ascii") for s in LEGACY_STRINGS if s in app]
 
 
 def read_platform() -> str:

@@ -17,14 +17,26 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 REPO_SLUG = "Fuzzyline-Studio/HAS-Firmware"
 
+# 2차 이전 장치 공통 (설계 9절, 11절)
+HAS_PROFILE_H = "libraries/HASProfile/src/has_profile.h"
+MIN_SPIFFS_CSV = "partitions/min_spiffs.csv"
+MIN_SPIFFS_APP_SLOT = 0x1E0000
+BRIDGE_SLOT = 0x140000      # 옛 기본 표의 앱 슬롯. 옛 펌웨어가 이 크기까지만 받는다
+
 
 @dataclass(frozen=True)
 class Device:
     name: str
     directory: str          # 레포 기준 상대 경로. PlatformIO 프로젝트 폴더
-    profiles: tuple         # store_profile.h, platformio.ini env 이름과 같아야 한다
+    profiles: tuple         # 프로필 헤더, platformio.ini env 이름과 같아야 한다
     version_floor: int      # 현장에 있는 가장 높은 옛 버전. 첫 릴리스는 이 값 + 1
     app_slot_bytes: int     # 파티션의 앱 슬롯 크기
+    profile_header: str = ""     # 매장 값 헤더(레포 기준). 빈 값이면 <directory>/store_profile.h
+    bridge_slot_bytes: int = 0   # 0이 아니면 앱이 이 크기 이하여야 한다(옛 펌웨어가 옛 표로 브리지를 받음)
+    partition_csv: str = ""      # 레포 기준 파티션 CSV. 정하면 빌드한 partitions.bin과 앱 속 목표 표를 확인
+
+    def profile_header_path(self) -> Path:
+        return REPO / (self.profile_header or f"{self.directory}/store_profile.h")
 
 
 DEVICES = {

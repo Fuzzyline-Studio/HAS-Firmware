@@ -7,7 +7,8 @@
   python scripts/docker_build.py python scripts/build.py --all
 
 모으는 파일: firmware.bin, bootloader.bin, partitions.bin, boot_app0.bin
-확인: 부팅 표식(프로필, 버전), 앱 이미지 헤더(DIO/4MB/80m), 앱 크기(슬롯의 95% 이하)
+확인: 부팅 표식(프로필, 버전), 앱 이미지 헤더(DIO/4MB/80m), 앱 크기(슬롯의 95% 이하, 브리지 한도),
+      partitions.bin = 장치 표 CSV, 앱 속 목표 표, 옛 채널 문자열 없음 (설계 11절)
 """
 from __future__ import annotations
 
@@ -21,12 +22,36 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from firmware_targets import DEVICES, REPO, Device, get_device  # noqa: E402
-from fwcheck import EXPECTED_HEADER, SLOT_LIMIT_RATIO, expect_marker, image_header  # noqa: E402
+from fwcheck import EXPECTED_HEADER, SLOT_LIMIT_RATIO, expect_marker, find_legacy_strings, image_header  # noqa: E402
+from partition_table import parse_csv, table_bytes, used_length  # noqa: E402
 
 
 def boot_app0_path() -> Path:
     core = Path(os.environ.get("PLATFORMIO_CORE_DIR", str(Path.home() / ".platformio")))
     return core / "packages" / "framework-arduinoespressif32" / "tools" / "partitions" / "boot_app0.bin"
+
+
+def check_app(device: Device, app: bytes, partitions: bytes) -> list[str]:
+    """빌드한 앱이 장치 규칙(설계 11절)을 지키는지. 문제 목록을 돌려준다(빈 목록 = 통과)."""
+    problems = []
+    header = image_header(app)
+    if header != EXPECTED_HEADER:
+        problems.append(f"앱 이미지 헤더 불일치: {header} (기대 {EXPECTED_HEADER})")
+    limit = int(device.app_slot_bytes * SLOT_LIMIT_RATIO)
+    if len(app) > limit:
+        problems.append(f"앱 크기 {len(app)}가 슬롯 95%({limit})를 넘습니다")
+    if device.bridge_slot_bytes and len(app) > device.bridge_slot_bytes:
+        problems.append(f"앱 크기 {len(app)}가 브리지 한도 {device.bridge_slot_bytes}(옛 표 앱 슬롯)를 넘습니다")
+    if device.partition_csv:
+        table = table_bytes(parse_csv((REPO / device.partition_csv).read_text(encoding="utf-8")))
+        if partitions != table:
+            problems.append(f"partitions.bin이 {device.partition_csv}와 다릅니다")
+        if table[:used_length(table)] not in app:
+            problems.append("앱에 목표 파티션 표(HASPartition)가 없습니다. partition_table.py header를 다시 만드세요")
+    legacy = find_legacy_strings(app)
+    if legacy:
+        problems.append("옛 채널 문자열이 남아 있습니다: " + ", ".join(legacy))
+    return problems
 
 
 def build_profile(device: Device, profile: str, dist: Path, version: int) -> Path:
@@ -43,14 +68,12 @@ def build_profile(device: Device, profile: str, dist: Path, version: int) -> Pat
 
     app = (out / "firmware.bin").read_bytes()
     expect_marker(app, profile, version)
-    header = image_header(app)
-    if header != EXPECTED_HEADER:
-        raise SystemExit(f"앱 이미지 헤더 불일치: {header} (기대 {EXPECTED_HEADER})")
-    limit = int(device.app_slot_bytes * SLOT_LIMIT_RATIO)
-    if len(app) > limit:
-        raise SystemExit(f"앱 크기 {len(app)}가 슬롯 95%({limit})를 넘습니다")
+    problems = check_app(device, app, (out / "partitions.bin").read_bytes())
+    if problems:
+        raise SystemExit(f"{device.name}/{profile}: " + "; ".join(problems))
     percent = len(app) * 100 // device.app_slot_bytes
-    print(f"{hashlib.sha256(app).hexdigest()}  {device.name}/{profile}/firmware.bin {len(app)} bytes ({percent}%)")
+    bridge = f", 브리지 한도까지 {device.bridge_slot_bytes - len(app)}" if device.bridge_slot_bytes else ""
+    print(f"{hashlib.sha256(app).hexdigest()}  {device.name}/{profile}/firmware.bin {len(app)} bytes ({percent}%{bridge})")
     return out
 
 
