@@ -3,3 +3,4 @@
 *.mp3 binary
 *.bin binary
 libraries/** -text
+libraries-pinned/** -text
