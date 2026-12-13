@@ -2,5 +2,8 @@
 *.bat text eol=crlf
 *.mp3 binary
 *.bin binary
+*.epro binary
+*.pdf binary
+*.zip binary
 libraries/** -text
 libraries-pinned/** -text

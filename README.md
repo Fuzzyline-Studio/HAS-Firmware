@@ -36,6 +36,8 @@ flowchart LR
 
 ```
 HAS-Firmware/
+├── CLAUDE.md                   Claude 안내 (하드웨어 자료 찾는 법)
+├── hardware/                   장치 PCB 자료 (회로도·핀맵·전원), 보드 버전별
 ├── devices/                    장치 하나 = PlatformIO 프로젝트 하나
 │   ├── duct/
 │   │   ├── platformio.ini      매장 프로필 env (store2-badland, store2-city, store3-error)
