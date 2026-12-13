@@ -1,6 +1,17 @@
 #ifndef _DONE_ITEMBOX_CODE_
 #define _DONE_ITEMBOX_CODE_
 
+#ifndef FIRMWARE_VER
+#define FIRMWARE_VER 0   // 로컬 빌드. 릴리스는 build.py --version N 이 -D FIRMWARE_VER=N 으로 넣는다
+#endif
+#define HAS_STR_(x) #x
+#define HAS_STR(x) HAS_STR_(x)   // 숫자 매크로를 문자열 리터럴로 (부팅 표식용)
+#define HAS_DEVICE "itembox"
+
+#include <has_profile.h>    // HAS_PROFILE, HAS_WIFI_THEME, HAS_SERVER (빌드 플래그로 매장 선택)
+#include <HASOta.h>         // OTA 요청 처리 (ota.ino)
+#include <HASPartition.h>   // 파티션 표 이전 (HASOta가 부름), 부팅 표식
+
 #include "Library_and_pin.h"
 #include "location_protocol.h"
 
@@ -21,14 +32,7 @@ extern TelnetDebugConsole DebugSerial;
 const int rfid_num = 2; // 설치된 pn532의 개수
 
 //****************************************WIFI****************************************************************
-HAS2_Wifi has2wifi("http://172.30.1.43");
-SecureOTA ota(
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_itembox/third_store/update.bin",
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_itembox/third_store/version.txt",
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/updated_itembox/third_store/update.sig",
-    HMAC_SECRET,
-    FIRMWARE_VER
-);
+HAS2_Wifi has2wifi(HAS_SERVER);   // 실제 서버는 Setup(HAS_WIFI_THEME)이 정한다
 void DataChanged();
 //****************************************BLE Advertiser****************************************************************
 void BleAdvertiserInit();
@@ -181,5 +185,82 @@ long lastencoderValue = 0;
 
 int lastMSB = 0;
 int lastLSB = 0;
+
+//==================== 함수 선언 (Arduino IDE 자동 선언 대신, 2차 이전) ====================
+// ota.ino
+bool HandleOtaRequest(const char *state);
+void PrintBootMarker();
+// Game_system.ino
+void Puzzle(void);
+// Telnet.ino
+void TelnetInit();
+void TelnetRun();
+// Wifi.ino
+void DataChanged();
+void WaitFunc(void);
+void SettingFunc(void);
+void ActivateFunc(void);
+void ReadyFunc(void);
+// ble_advertiser.ino
+static void VhciSendAvailable();
+static int VhciReceive(uint8_t *data, uint16_t len);
+static void BuildAdvName(const char *device_name);
+void LogMemoryStats(const char *stage);
+static bool SendHciCommand(const uint8_t *packet, uint16_t length, uint16_t opcode);
+static bool BuildRawAdvData(uint8_t *buffer, uint8_t *length);
+static bool BuildRawScanResponseData(uint8_t *buffer, uint8_t *length);
+static bool SetAdvertisingEnabled(bool enabled);
+static bool ConfigureAdvertisingParams();
+static bool ConfigureAdvertisingData();
+static bool ConfigureScanResponseData();
+void BleAdvertiserInit();
+static void StopAdvertising(bool clear_name);
+static bool StartAdvertising();
+void BleAdvertiserUpdateFromDeviceName(const char *device_name);
+void BleAdvertiserMaintain();
+// encoder.ino
+void EncoderInit();
+void updateEncoder();
+long readEncoderValue(void);
+// itembox.ino
+void setup();
+void loop();
+// motor.ino
+void MotorInit();
+void BoxClose();
+void BoxOpen();
+void MotorStop();
+void EncoderVibrationStrength(int answer);
+// neopixel.ino
+void showNeoStable(Adafruit_NeoPixel &neo);
+void lightColor(Adafruit_NeoPixel &neo, int c[3]);
+void NeopixelInit();
+void EncoderNeopixelOn();
+void NeoBlink(int neo, int neoColor, int cnt, int blinkTime);
+void AllNeoOn(int neoColor);
+void UpdateBrightness();
+// nextion.ino
+void NextionInit();
+void SendLanguage();
+void DisplayCheck();
+void NextionReceived(String *nextion_string);
+void ExpSend();
+void BatteryPackSend();
+// rfid.ino
+void RfidInit();
+void RfidLoopInner();
+void ReadyOutterLoop();
+void RfidLoopOutter();
+void CheckingPlayers(uint8_t rfidData[32]);
+void StartPuzzle();
+void ResumePuzzle();
+void PuzzleSolved();
+void ItemTook();
+// timer.ino
+void TimerInit();
+void WifiIntervalFunc();
+void GameTimerFunc();
+void BlinkTimerFunc();
+void BlinkTimerStart(int Neo, int NeoColor);
 
 #endif
