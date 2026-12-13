@@ -31,7 +31,7 @@
 | g | a 뒤 (발전기 제외) | — | a 전 NVS의 이름 문자열이 모두 남아 있다 |
 | h | b와 같은 시험에서 | `github_dev` 한 번 | 재전송 없이 끝까지, 서버 기록에 장치가 보낸 `device_state`는 `setting` 하나 |
 | i | 기본 표, app0, 시험용 빌드(`HAS_PART_TEST_RESTART_AFTER_MARK`, 빌드 명령은 qa-space.md) | `github_dev` | 재부팅 뒤 `partition attempt interrupted`, `ota_error`, 재부팅 반복 없음, 표는 기본 그대로 |
-| i2 | i 직후 보드 전원을 완전히 끊었다 켠다(USB 뽑기) | `github_dev` | 시도 표시가 지워져 a와 같은 결과: 표 교체 → 재부팅 → v(N) 설치 (`interrupted` 없음). "전원을 껐다 켠 뒤 다시 요청"이 실제로 통하는지 확인 |
+| i2 | i 직후 보드 전원을 완전히 끊었다 켠다(USB 뽑기) | `github_dev` | `[PART] table=default …` 다음에 `[PART] test: restart after marker`가 나오고 그 앞에 `partition attempt interrupted`는 없다(전원 차단이 시도 표시를 지웠다는 증거). 그 재부팅 뒤에는 i와 같이 `partition attempt interrupted`, `ota_error`, 표는 기본 그대로 |
 | j | 아무 상태 | `github_x` | `[PART]` 로그 없이 `ota_error` |
 | k | b의 자기 복사 뒤 app0 첫 부팅 | — | 표 교체 직전 `[PART] table=default running=app0 boot=app0 confirmed=1` |
 

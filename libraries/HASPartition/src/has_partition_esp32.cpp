@@ -34,6 +34,7 @@ static int LastError() { return s_last_err; }
 // 위험 영역 보호를 잠시 풀고 쓴 뒤 바로 다시 켠다. 캐시·다른 코어 정지는 일반 esp_flash 경로 그대로.
 static bool WriteTable(const uint8_t *table)
 {
+    s_last_err = ESP_OK;
     esp_flash_t *chip = esp_flash_default_chip;
     esp_err_t err = esp_flash_set_dangerous_write_protection(chip, false);
     if (err != ESP_OK) {
@@ -49,6 +50,7 @@ static bool WriteTable(const uint8_t *table)
 
 static bool EraseSpiffsNew()
 {
+    s_last_err = ESP_OK;
     esp_err_t err = esp_flash_erase_region(esp_flash_default_chip, HAS_PART_SPIFFS_NEW_OFFSET, HAS_PART_SPIFFS_NEW_SIZE);
     if (err != ESP_OK) {
         s_last_err = err;
@@ -62,7 +64,10 @@ static bool EraseSpiffsNew()
             return false;
         }
         for (size_t i = 0; i < sizeof(buf); i++)
-            if (buf[i] != 0xFF) return false;
+            if (buf[i] != 0xFF) {
+                s_last_err = ESP_ERR_INVALID_STATE;
+                return false;
+            }
     }
     return true;
 }
@@ -95,7 +100,7 @@ static bool CopyRunningToApp0(Print &log)
         return false;
     }
     esp_partition_pos_t pos = {src->address, src->size};
-    esp_image_metadata_t meta;
+    esp_image_metadata_t meta = {};
     esp_err_t err = esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &pos, &meta);
     if (err != ESP_OK || meta.image_len > dst->size) {
         log.printf("[PART] self copy image_verify err=0x%x len=%u\n", (unsigned)err, (unsigned)meta.image_len);

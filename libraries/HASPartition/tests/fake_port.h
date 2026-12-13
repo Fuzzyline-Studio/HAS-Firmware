@@ -18,7 +18,6 @@ struct FakeDevice {
     bool copy_ok = true;
     bool spiffs_ok = true;
     int fail_writes = 0;   // 앞으로 이만큼의 write_table은 false를 돌려주고 last_error가 0x105가 된다
-    bool erase_fail_err = false;
     int bad_writes = 0;   // 앞으로 이만큼의 write_table은 ESP_OK인데 한 바이트가 틀리게 써진다
     int writes = 0, reads = 0, copies = 0, restarts = 0, spiffs_erases = 0;
 };
