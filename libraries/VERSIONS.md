@@ -19,6 +19,7 @@
 | DFRobotDFPlayerMini | 1.0.5 | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 (폴더 DFRobotDFPlayerMini-master) | 58f134829763dfbd9914664ec27b72c59d0e0a1d368480f2576c239ef845a531 | 아니오 | 외부 |
 | ITEADLIB_Arduino_Nextion | - | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 (폴더 ITEADLIB_Arduino_Nextion-master) | 3bca532f374c8040a19783e66272f7ca2fd5b6f57543e7da23c92d27361a76c2 | 아니오 | 외부 |
 | HASPartition | 1.0.0 | 이 레포 (2차 이전 설계 10절) | bcd05eb93a32c172e0d5afff977e6e39098a533bf5a52d3055d351b880ab5084 | 아니오 | 우리 |
+| HASProfile | 1.0.0 | 이 레포 (2차 이전 설계 5절, 덕트 store_profile.h와 같은 값) | 970c21c2d5ff6dd7c0252ff20345d7a67d758e5e59b218b3176eafc7a66a5110 | 아니오 | 우리 |
 
 ## 수정 기록
 
