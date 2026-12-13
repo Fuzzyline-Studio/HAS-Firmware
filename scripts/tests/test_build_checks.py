@@ -50,6 +50,14 @@ class CheckAppTest(unittest.TestCase):
         body = EMBEDDED + b"https://raw.githubusercontent.com/Fuzzyline-HAS2/sub-altar/main\0"
         self.assertIn("옛 채널", check_app(WAVE2, app(body=body), TABLE)[0])
 
+    def test_test_hook_rejected(self):
+        # 사무실 QA i 전용 define(HAS_PART_TEST_RESTART_AFTER_MARK)이 들어간 빌드는 릴리스·dist에 못 간다
+        body = EMBEDDED + b"[PART] test: restart after marker\0"
+        problems = check_app(WAVE2, app(body=body), TABLE)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("시험 전용", problems[0])
+        self.assertIn("시험 전용", check_app(DUCT_LIKE, app(body=b"test: restart after marker"), b"")[0])
+
     def test_header(self):
         self.assertIn("헤더", check_app(WAVE2, app(mode=0), TABLE)[0])
 

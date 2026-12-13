@@ -21,6 +21,8 @@ _SIZES = {0: "1MB", 1: "2MB", 2: "4MB", 3: "8MB", 4: "16MB"}
 _FREQS = {0: "40m", 1: "26m", 2: "20m", 0xF: "80m"}
 # 옛 채널(Fuzzyline-HAS2 레포)과 옛 파티션 OTA의 흔적. 새 펌웨어 바이너리에 있으면 안 된다(설계 11절).
 LEGACY_STRINGS = (b"raw.githubusercontent.com/Fuzzyline-HAS2", b"partition_version.txt")
+# 사무실 QA i 전용 빌드(-D HAS_PART_TEST_RESTART_AFTER_MARK)의 로그. 이 빌드는 표시를 남기고 매번 재부팅하므로 릴리스에 가면 안 된다.
+TEST_HOOK_STRINGS = (b"test: restart after marker",)
 
 
 def find_boot_marker(app: bytes) -> tuple | None:
@@ -55,6 +57,10 @@ def image_header(app: bytes) -> dict:
 
 def find_legacy_strings(app: bytes) -> list[str]:
     return [s.decode("ascii") for s in LEGACY_STRINGS if s in app]
+
+
+def find_test_hook_strings(app: bytes) -> list[str]:
+    return [s.decode("ascii") for s in TEST_HOOK_STRINGS if s in app]
 
 
 def read_platform() -> str:

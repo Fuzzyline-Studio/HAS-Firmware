@@ -8,7 +8,7 @@
 
 모으는 파일: firmware.bin, bootloader.bin, partitions.bin, boot_app0.bin
 확인: 부팅 표식(프로필, 버전), 앱 이미지 헤더(DIO/4MB/80m), 앱 크기(슬롯의 95% 이하, 브리지 한도),
-      partitions.bin = 장치 표 CSV, 앱 속 목표 표, 옛 채널 문자열 없음 (설계 11절)
+      partitions.bin = 장치 표 CSV, 앱 속 목표 표, 옛 채널 문자열·시험 전용 빌드 흔적 없음 (설계 11절)
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from firmware_targets import DEVICES, REPO, Device, get_device  # noqa: E402
-from fwcheck import EXPECTED_HEADER, SLOT_LIMIT_RATIO, expect_marker, find_legacy_strings, image_header  # noqa: E402
+from fwcheck import EXPECTED_HEADER, SLOT_LIMIT_RATIO, expect_marker, find_legacy_strings, find_test_hook_strings, image_header  # noqa: E402
 from partition_table import parse_csv, table_bytes, used_length  # noqa: E402
 
 
@@ -51,6 +51,9 @@ def check_app(device: Device, app: bytes, partitions: bytes) -> list[str]:
     legacy = find_legacy_strings(app)
     if legacy:
         problems.append("옛 채널 문자열이 남아 있습니다: " + ", ".join(legacy))
+    hooks = find_test_hook_strings(app)
+    if hooks:
+        problems.append("시험 전용 빌드 흔적이 있습니다(릴리스에 못 갑니다): " + ", ".join(hooks))
     return problems
 
 
