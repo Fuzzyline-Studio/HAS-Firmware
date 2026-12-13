@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from firmware_targets import DEVICES, REPO  # noqa: E402
+
+DEVICE_OPTIONS = re.compile(r"\n\s+device:\n(?:\s+\w+:.*\n)*?\s+options: \[([^\]]*)\]")
+
+
+class WorkflowsTest(unittest.TestCase):
+    def test_all_devices_registered(self):
+        self.assertEqual(sorted(DEVICES), ["altar", "duct", "generator", "itembox", "subaltar"])
+
+    def test_wave2_floors_and_tables(self):
+        floors = {"altar": 27, "itembox": 34, "generator": 11, "subaltar": 24}   # 옛 채널 최신 (설계 8절)
+        for name, floor in floors.items():
+            device = DEVICES[name]
+            with self.subTest(name):
+                self.assertEqual(device.version_floor, floor)
+                self.assertEqual(device.profiles, ("store2-badland", "store2-city", "store3-error"))
+                self.assertEqual((device.app_slot_bytes, device.bridge_slot_bytes), (0x1E0000, 0x140000))
+                self.assertEqual(device.partition_csv, "partitions/min_spiffs.csv")
+
+    def test_device_choices_match_devices(self):
+        for name in ("release.yml", "promote.yml"):
+            text = (REPO / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            match = DEVICE_OPTIONS.search(text)
+            with self.subTest(name):
+                self.assertIsNotNone(match)
+                self.assertEqual(sorted(o.strip() for o in match.group(1).split(",")), sorted(DEVICES))
+
+    def test_release_triggers_on_shared_wave2_libraries(self):
+        text = (REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        for path in ("devices/**", "libraries/HASProfile/**", "libraries/HASOta/**", "libraries/HASPartition/**"):
+            with self.subTest(path):
+                self.assertIn(f"'{path}'", text.split("workflow_dispatch:")[0])
+
+    def test_ci_runs_shared_library_tests(self):
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("libraries/*/tests/run_tests.py", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

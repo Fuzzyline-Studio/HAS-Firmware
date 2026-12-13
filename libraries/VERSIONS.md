@@ -17,6 +17,10 @@
 | Adafruit_BusIO | 1.11.6 | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 | fdd1715142a41de14815cee692c930e012712efdead8b6365c96de686e9312f8 | 아니오 | 외부 |
 | ArduinoJson | 6.19.4 | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 | 35e357c91ad3376b159c0b74834344e0d8ddd72459ae1f83b81ce8789757640b | 아니오 | 외부 |
 | DFRobotDFPlayerMini | 1.0.5 | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 (폴더 DFRobotDFPlayerMini-master) | 58f134829763dfbd9914664ec27b72c59d0e0a1d368480f2576c239ef845a531 | 아니오 | 외부 |
+| ITEADLIB_Arduino_Nextion | - | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 (폴더 ITEADLIB_Arduino_Nextion-master) | 3bca532f374c8040a19783e66272f7ca2fd5b6f57543e7da23c92d27361a76c2 | 아니오 | 외부 |
+| HASPartition | 1.0.0 | 이 레포 (2차 이전 설계 10절) | bcd05eb93a32c172e0d5afff977e6e39098a533bf5a52d3055d351b880ab5084 | 아니오 | 우리 |
+| HASProfile | 1.0.0 | 이 레포 (2차 이전 설계 5절, 덕트 store_profile.h와 같은 값) | 970c21c2d5ff6dd7c0252ff20345d7a67d758e5e59b218b3176eafc7a66a5110 | 아니오 | 우리 |
+| HASOta | 1.0.0 | 이 레포 (2차 이전 설계 9절, 덕트 ota.ino와 같은 규칙) | 57b0559fa0cf9823c4453f9e1bf03f15009ed2ee13b3de629cf23041cebcba77 | 아니오 | 우리 |
 
 ## 수정 기록
 
@@ -27,3 +31,4 @@
 - 현장 v32·v33은 로컬 Arduino 라이브러리 폴더(`libraries` 레포 `third_store` e5d8fba 클론)로 빌드됐다.
 - 그 폴더의 NeoPixel은 커밋에 없는 변경으로 1.12.0이었다(커밋은 1.15.5). 여기서는 GitHub 태그 1.12.0을 쓰며, 로컬 사본과 소스 파일(.c, .cpp, .h, library.properties)이 같음을 확인했다. 다른 것은 GitHub 관리용 파일(.github, 예제 테스트 표시 파일)뿐이다.
 - 그 폴더의 HAS2_Wifi.cpp는 기본 서버 주소 두 곳이 `172.30.1.5`로 바뀌어 있었다. 덕트가 쓰지 않는 기본 생성자에만 쓰이고 `Setup(theme)`이 덮어쓰므로 커밋 그대로 쓴다.
+- 2차 이전(2026-12-13): Nextion(`ITEADLIB_Arduino_Nextion`)은 로컬 폴더 사본과 같음을 확인했다. 아이템박스만 NeoPixel 1.15.5를 쓰며 `libraries-pinned/`에 둔다.

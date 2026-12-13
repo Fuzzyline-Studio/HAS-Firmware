@@ -5,6 +5,10 @@ HAS 매장 장치 펌웨어를 한 레포에서 관리하고 릴리스한다. �
 | 장치 | 폴더 | 프로필 (매장) |
 |---|---|---|
 | 덕트 | `devices/duct` | `store2-badland` (2호점 badland), `store2-city` (2호점 city), `store3-error` (3호점 the error) |
+| 제단 | `devices/altar` | 덕트와 같음 |
+| 아이템박스 | `devices/itembox` | 덕트와 같음 |
+| 발전기 | `devices/generator` | 덕트와 같음 |
+| 소제단 | `devices/subaltar` | 덕트와 같음 |
 
 작업 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있다.
 
@@ -16,7 +20,7 @@ flowchart LR
     pr --> ci{"CI<br/>테스트·전체 빌드"}
     ci -->|통과 + 리뷰| main["main 머지"]
     ci -->|실패| code
-    main -->|"devices/** 가 바뀌면 자동"| rel["Release<br/>duct-vN 게시"]
+    main -->|"devices/** 또는 2차 이전 공유 라이브러리가 바뀌면 자동"| rel["Release<br/>duct-vN 게시"]
     rel --> dev["dev 채널"]
     dev -->|"Promote"| rc["rc 채널"]
     rc -->|"Promote + 승인"| prd["prd 채널"]
@@ -33,14 +37,18 @@ flowchart LR
 ```
 HAS-Firmware/
 ├── devices/                    장치 하나 = PlatformIO 프로젝트 하나
-│   └── duct/
-│       ├── platformio.ini      매장 프로필 env (store2-badland, store2-city, store3-error)
-│       ├── store_profile.h     프로필별 WiFi 테마·서버 (빌드 플래그로 하나만 고름)
-│       ├── duct_pio.cpp        .ino 파일 묶음 (함수 선언은 duct.h)
-│       ├── *.ino, *.h          장치 코드. ota.ino = device_state → 릴리스 주소 → OTA
-│       ├── secrets.h.example   HMAC 키 자리 (실제 secrets.h는 커밋 안 함)
-│       └── tests/              호스트 테스트 (프로필 값, 게임 동작, OTA)
+│   ├── duct/
+│   │   ├── platformio.ini      매장 프로필 env (store2-badland, store2-city, store3-error)
+│   │   ├── store_profile.h     프로필별 WiFi 테마·서버 (빌드 플래그로 하나만 고름)
+│   │   ├── duct_pio.cpp        .ino 파일 묶음 (함수 선언은 duct.h)
+│   │   ├── *.ino, *.h          장치 코드. ota.ino = device_state → 릴리스 주소 → OTA
+│   │   ├── secrets.h.example   HMAC 키 자리 (실제 secrets.h는 커밋 안 함)
+│   │   └── tests/              호스트 테스트 (프로필 값, 게임 동작, OTA)
+│   └── altar/, itembox/, generator/, subaltar/   2차 이전 장치 (min_spiffs 표, ota.ino = HASOta 연결)
 ├── libraries/                  펌웨어가 쓰는 라이브러리 전부 + VERSIONS.md
+│   └── HASProfile/, HASOta/, HASPartition/   2차 이전 장치 공유 (프로필, OTA 요청, 파티션 표 이전)
+├── libraries-pinned/           장치 하나만 쓰는 다른 버전 라이브러리 (아이템박스 NeoPixel 1.15.5)
+├── partitions/min_spiffs.csv   2차 이전 장치 공통 파티션 표
 ├── platformio-common.ini       모든 장치 공통 빌드 설정 (플랫폼·보드·플래시·파티션)
 ├── docker/                     빌드 이미지 (PlatformIO + 툴체인 미리 설치)
 ├── toolchain/
@@ -57,7 +65,7 @@ HAS-Firmware/
 │   └── tests/                  스크립트 단위 테스트
 ├── tools/mock_store_server.py  매장 서버 흉내 (사무실·QA 시험용)
 ├── usb/                        USB ZIP에 들어가는 flash.bat / flash.sh
-├── docs/                       QA 공간 요구사항, 현장 덕트 이전 절차
+├── docs/                       QA 공간 요구사항, 현장 이전 절차 (덕트, 2차)
 └── .github/workflows/          ci, release, promote, builder-image
 ```
 
@@ -84,7 +92,7 @@ CI가 실패하면 같은 브랜치에서 고쳐 다시 push한다. PR의 CI가 
 
 ```mermaid
 flowchart LR
-    merge["main 머지<br/>(devices/** 변경)"] --> r1
+    merge["main 머지<br/>(devices/** 또는<br/>공유 라이브러리 변경)"] --> r1
     manual["수동 실행<br/>(Actions → Release)"] --> r1
     subgraph release["Release 워크플로 (release.yml)"]
         r1["다음 버전 계산<br/>(기존 최대 + 1)"] --> r2["실제 키로 프로필별 빌드"]
@@ -143,13 +151,15 @@ flowchart LR
 
 | 채널 | 의미 | 반영 | 장치에 보내는 `device_state` |
 |---|---|---|---|
-| dev | 개발 중 | `devices/**`가 바뀐 main 머지마다 자동 | `github_dev` |
+| dev | 개발 중 | `devices/**` 또는 2차 이전 공유 라이브러리(`libraries/HASProfile`·`HASOta`·`HASPartition`)가 바뀐 main 머지마다 자동 (공유 라이브러리는 제단·아이템박스·발전기·소제단만 다시 게시, 덕트는 제외) | `github_dev` |
 | rc | QA 대상 | Actions → Promote (rc) | `github_rc` |
 | prd | QA 통과 | Actions → Promote (prd, 승인 필요) | `github` 또는 `github_prd` |
 | (버전 고정) | 롤백, 한 대만 먼저 시험 | 없음 | `github@34` |
 
 - 결과: 같은 버전이면 `setting`, 실패하면 `ota_error`, 성공하면 `setting` 후 재부팅.
 - 실패나 스킵 뒤에는 같은 요청을 다시 보내면 다시 실행한다.
+
+2차 이전 장치(제단, 아이템박스, 발전기, 소제단)는 OTA 요청을 받으면 앱을 받기 전에 파티션 표를 확인한다. 표가 옛 기본 표면 min_spiffs로 바꾸고(필요하면 자기 복사, 재부팅 두 번) 같은 요청으로 앱 OTA를 잇는다. 모르는 표는 `ota_error`. 부팅 로그 `[BOOT] … part=<표> slot=<슬롯>`과 `[PART]` 로그로 확인한다.
 
 ## 빌드 (Windows, Mac, Linux 공통)
 
@@ -183,3 +193,5 @@ python scripts/docker_build.py python scripts/build.py --device duct   # dist/du
 - 덕트: [devices/duct/README.md](devices/duct/README.md)
 - QA 공간 요구사항과 사무실 시험 환경: [docs/qa-space.md](docs/qa-space.md)
 - 현장 덕트 이전(브리지): [docs/duct-migration.md](docs/duct-migration.md)
+- 2차 이전 장치: [devices/altar](devices/altar/README.md), [devices/itembox](devices/itembox/README.md), [devices/generator](devices/generator/README.md), [devices/subaltar](devices/subaltar/README.md)
+- 현장 2차 이전(브리지와 파티션 표): [docs/wave2-migration.md](docs/wave2-migration.md)

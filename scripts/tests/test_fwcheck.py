@@ -6,8 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fwcheck import (EXPECTED_HEADER, expect_marker, find_boot_marker, find_profile_marker,  # noqa: E402
-                     image_header, read_platform)
+from fwcheck import (EXPECTED_HEADER, LEGACY_STRINGS, expect_marker, find_boot_marker,  # noqa: E402
+                     find_legacy_strings, find_profile_marker, image_header, read_platform)
 
 
 def fake_app(mode: int = 2, size_freq: int = 0x2F, body: bytes = b"") -> bytes:
@@ -15,6 +15,12 @@ def fake_app(mode: int = 2, size_freq: int = 0x2F, body: bytes = b"") -> bytes:
 
 
 class FwcheckTest(unittest.TestCase):
+    def test_legacy_strings(self):
+        self.assertEqual(find_legacy_strings(fake_app(body=b"https://github.com/Fuzzyline-Studio/x")), [])
+        app = fake_app(body=b"https://raw.githubusercontent.com/Fuzzyline-HAS2/generator/third_store/update.bin\0"
+                            b"/partition_version.txt\0")
+        self.assertEqual(find_legacy_strings(app), [s.decode("ascii") for s in LEGACY_STRINGS])
+
     def test_header_of_field_firmware(self):
         # 현장 v32·v33: DIO, 4MB, 80m
         self.assertEqual(image_header(fake_app()), EXPECTED_HEADER)

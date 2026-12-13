@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""libraries/VERSIONS.md 표를 읽고, 라이브러리 폴더의 내용 해시를 계산한다.
+"""libraries/VERSIONS.md, libraries-pinned/VERSIONS.md 표를 읽고, 라이브러리 폴더의 내용 해시를 계산한다.
 
   python3 scripts/lib_versions.py           # 외부 라이브러리 해시 확인 (다르면 exit 1)
   python3 scripts/lib_versions.py --write   # 모든 행의 tree-sha256 열을 지금 폴더 내용으로 갱신
+
+libraries-pinned/: 장치 하나만 쓰는, libraries/와 버전이 다른 사본. PlatformIO가 찾지 않으므로
+쓰는 장치의 platformio.ini가 lib_deps = symlink://…로 고른다.
 """
 from __future__ import annotations
 
@@ -14,6 +17,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 LIBRARIES = REPO / "libraries"
 VERSIONS_MD = LIBRARIES / "VERSIONS.md"
+PINNED = REPO / "libraries-pinned"
+TABLES = ((LIBRARIES, VERSIONS_MD), (PINNED, PINNED / "VERSIONS.md"))
 COLUMNS = ("폴더", "버전", "출처", "tree-sha256", "수정", "관리")
 IGNORED = {".DS_Store", "__pycache__"}
 
@@ -66,12 +71,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write", action="store_true", help="tree-sha256 열을 갱신한다")
     args = parser.parse_args(argv)
     if args.write:
-        write_hashes()
-        print(f"{VERSIONS_MD.relative_to(REPO)} 해시 갱신")
+        for folder, table in TABLES:
+            write_hashes(table, folder)
+            print(f"{table.relative_to(REPO)} 해시 갱신")
         return 0
-    bad = [r["폴더"] for r in read_rows() if r["관리"] == "외부" and tree_sha256(LIBRARIES / r["폴더"]) != r["tree-sha256"]]
+    bad = [
+        f"{folder.name}/{row['폴더']}"
+        for folder, table in TABLES
+        for row in read_rows(table)
+        if row["관리"] == "외부" and tree_sha256(folder / row["폴더"]) != row["tree-sha256"]
+    ]
     for name in bad:
-        print(f"해시 불일치: libraries/{name}")
+        print(f"해시 불일치: {name}")
     return 1 if bad else 0
 
 

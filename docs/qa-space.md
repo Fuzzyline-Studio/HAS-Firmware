@@ -30,3 +30,32 @@ curl "http://172.30.1.43/control/state"                                       # 
 
 - 기본 동작은 장치가 직접 보낸 값(`ota_error`, `setting` 등)에는 Loop 표시를 올리지 않는다. 실제 서버가 그 값을 다시 내려주지 않는 가장 까다로운 경우를 흉내 낸 것이다. 반대 경우는 `--echo-own-sends`로 시험한다.
 - 카드 태그(`Receive`)는 항상 `role=player`로 답한다. 술래·봉쇄 같은 게임 흐름은 실제 서버에서 시험한다.
+
+## 2차 이전 장치 파티션 시험 (사무실)
+
+제단·아이템박스·발전기·소제단은 OTA 요청 때 파티션 표를 옮긴다. TTGO T1 한 대로 시작 상태를 만들어 시험한다(장치 빌드가 모두 ttgo-t1).
+
+```bash
+ESPTOOL() { ~/.platformio/penv/bin/python ~/.platformio/packages/tool-esptoolpy/esptool.py "$@"; }
+PORT=/dev/cu.usbserial-XXXX
+D=dist/subaltar/store3-error            # 시험할 v0 빌드 (build.py, 실제 키로)
+F=libraries/HASPartition/tests/fixtures
+# 기본 표 + app0 실행
+ESPTOOL --port $PORT write-flash 0x1000 $D/bootloader.bin 0x8000 $F/arduino3_default.bin 0xe000 $D/boot_app0.bin 0x10000 $D/firmware.bin
+# 기본 표 + app1 실행: 위 다음에
+ESPTOOL --port $PORT write-flash 0x150000 $D/firmware.bin
+python3 scripts/partition_table.py otadata-make 1 /tmp/otadata-app1.bin
+ESPTOOL --port $PORT write-flash 0xe000 /tmp/otadata-app1.bin
+# 시리얼 로그 받기 (보드를 재부팅하지 않고 듣기)
+~/.platformio/penv/bin/python tools/partition_spike/send.py --port $PORT --listen 180 | tee qa.log
+```
+
+- 행 i(시도 직후 재부팅)는 `HAS_PART_TEST_RESTART_AFTER_MARK`를 넣은 시험용 빌드가 필요하다. `build.py`는 `PLATFORMIO_BUILD_FLAGS`를 `-D FIRMWARE_VER=<버전>` 하나로 덮어쓰고 이 빌드를 검사에서 거부하므로(`시험 전용 빌드 흔적`) 쓰지 않는다. 빌드 이미지 안에서 `pio`를 직접 부른다.
+
+  ```bash
+  python3 scripts/docker_build.py env PLATFORMIO_BUILD_FLAGS="-D FIRMWARE_VER=0 -D HAS_PART_TEST_RESTART_AFTER_MARK" pio run -d devices/subaltar -e store3-error
+  ```
+
+  결과는 `devices/subaltar/.pio/build/store3-error/firmware.bin`이다(`dist/`에 복사되지 않으니 릴리스 경로와 섞이지 않는다). 위 "기본 표 + app0 실행"에서 `$D/firmware.bin` 대신 이 파일을 쓰고, bootloader·boot_app0은 `$D`의 것을 그대로 쓴다. 시험이 끝나면 `rm -rf devices/subaltar/.pio/build/store3-error`로 지운다(다음 일반 빌드가 다시 만든다). 로그에 `[PART] test: restart after marker`가 보여야 시험용 빌드다.
+- 표와 실행 슬롯은 `ESPTOOL read-flash 0x8000 0xC00 pt.bin` + `python3 scripts/partition_table.py show pt.bin`, `ESPTOOL read-flash 0xe000 0x2000 od.bin` + `python3 scripts/partition_table.py otadata od.bin`.
+- 시험 목록과 기대 결과는 `docs/wave2-migration.md` 앞부분의 "사무실 QA" 표.

@@ -7,7 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from firmware_targets import DEVICES, REPO, devices_from_paths, get_device, profile_define  # noqa: E402
+from firmware_targets import (BRIDGE_SLOT, DEVICES, MIN_SPIFFS_APP_SLOT, REPO, devices_from_paths,  # noqa: E402
+                              get_device, profile_define)
 
 
 class FirmwareTargetsTest(unittest.TestCase):
@@ -28,17 +29,38 @@ class FirmwareTargetsTest(unittest.TestCase):
 
     def test_profiles_match_store_profile_h(self):
         for device in DEVICES.values():
-            header = (REPO / device.directory / "store_profile.h").read_text(encoding="utf-8")
+            header = device.profile_header_path().read_text(encoding="utf-8")
             names = tuple(re.findall(r'#define HAS_PROFILE\s+"([a-z0-9-]+)"', header))
             defines = re.findall(r"#(?:el)?if defined\((HAS_PROFILE_[A-Z0-9_]+)\)", header)
             with self.subTest(device.name):
                 self.assertEqual(names, device.profiles)
                 self.assertEqual(defines, [profile_define(p) for p in device.profiles])
 
+    def test_new_fields_default_to_duct_behaviour(self):
+        duct = get_device("duct")
+        self.assertEqual((duct.profile_header, duct.bridge_slot_bytes, duct.partition_csv), ("", 0, ""))
+        self.assertEqual(duct.profile_header_path(), REPO / "devices" / "duct" / "store_profile.h")
+        for device in DEVICES.values():
+            if device.partition_csv:
+                with self.subTest(device.name):
+                    self.assertTrue((REPO / device.partition_csv).is_file())
+                    self.assertEqual(device.app_slot_bytes, MIN_SPIFFS_APP_SLOT)
+                    self.assertEqual(device.bridge_slot_bytes, BRIDGE_SLOT)
+
     def test_devices_from_paths(self):
         paths = ["devices/duct/duct.ino", "scripts/build.py", "devices/unknown/x.ino", "devices/duct/tests/a.cpp"]
         self.assertEqual(devices_from_paths(paths), ["duct"])
         self.assertEqual(devices_from_paths(["README.md"]), [])
+
+    def test_shared_wave2_libraries_map_to_wave2_devices_not_duct(self):
+        wave2 = ["altar", "generator", "itembox", "subaltar"]
+        for library in ("HASProfile", "HASOta", "HASPartition"):
+            with self.subTest(library):
+                self.assertEqual(devices_from_paths([f"libraries/{library}/src/x.cpp"]), wave2)
+                self.assertEqual(devices_from_paths([f"libraries/{library}/tests/host_tests.cpp"]), wave2)
+        self.assertEqual(devices_from_paths(["libraries/HASPartition/src/x.cpp", "devices/duct/duct.ino"]),
+                         ["altar", "duct", "generator", "itembox", "subaltar"])
+        self.assertEqual(devices_from_paths(["libraries/Other/src/x.cpp", "libraries/HASPartitionX/a.h"]), [])
 
 
 if __name__ == "__main__":

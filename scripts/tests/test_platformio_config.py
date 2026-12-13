@@ -42,6 +42,16 @@ class PlatformioConfigTest(unittest.TestCase):
         self.assertEqual(common.get("common", "board_build.flash_mode"), "qio")
         self.assertEqual(common.get("common", "board_build.f_flash"), "80000000L")
 
+    def test_device_partition_settings(self):
+        # 파티션 CSV가 정해진 장치: [<장치>] 섹션이 그 표와 슬롯 크기로 빌드한다
+        for device in DEVICES.values():
+            if not device.partition_csv:
+                continue
+            ini = load(REPO / device.directory / "platformio.ini")
+            with self.subTest(device.name):
+                self.assertEqual(ini.get(device.name, "board_build.partitions"), f"../../{device.partition_csv}")
+                self.assertEqual(int(ini.get(device.name, "board_upload.maximum_size"), 0), device.app_slot_bytes)
+
 
 if __name__ == "__main__":
     unittest.main()
