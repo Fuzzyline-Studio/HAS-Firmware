@@ -26,6 +26,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 공유 라이브러리 호스트 테스트
+        if: steps.image.outputs.has_image == 'true'
+        run: |
+          for t in libraries/*/tests/run_tests.py; do
+            python3 scripts/docker_build.py python "$t"
+          done
       - name: 장치 호스트 테스트
         if: steps.image.outputs.has_image == 'true'
         run: |

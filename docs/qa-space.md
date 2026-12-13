@@ -30,3 +30,25 @@ curl "http://172.30.1.43/control/state"                                       # 
 
 - 기본 동작은 장치가 직접 보낸 값(`ota_error`, `setting` 등)에는 Loop 표시를 올리지 않는다. 실제 서버가 그 값을 다시 내려주지 않는 가장 까다로운 경우를 흉내 낸 것이다. 반대 경우는 `--echo-own-sends`로 시험한다.
 - 카드 태그(`Receive`)는 항상 `role=player`로 답한다. 술래·봉쇄 같은 게임 흐름은 실제 서버에서 시험한다.
+
+## 2차 이전 장치 파티션 시험 (사무실)
+
+제단·아이템박스·발전기·소제단은 OTA 요청 때 파티션 표를 옮긴다. TTGO T1 한 대로 시작 상태를 만들어 시험한다(장치 빌드가 모두 ttgo-t1).
+
+```bash
+ESPTOOL() { ~/.platformio/penv/bin/python ~/.platformio/packages/tool-esptoolpy/esptool.py "$@"; }
+PORT=/dev/cu.usbserial-XXXX
+D=dist/subaltar/store3-error            # 시험할 v0 빌드 (build.py, 실제 키로)
+F=libraries/HASPartition/tests/fixtures
+# 기본 표 + app0 실행
+ESPTOOL --port $PORT write-flash 0x1000 $D/bootloader.bin 0x8000 $F/arduino3_default.bin 0xe000 $D/boot_app0.bin 0x10000 $D/firmware.bin
+# 기본 표 + app1 실행: 위 다음에
+ESPTOOL --port $PORT write-flash 0x150000 $D/firmware.bin
+python3 scripts/partition_table.py otadata-make 1 /tmp/otadata-app1.bin
+ESPTOOL --port $PORT write-flash 0xe000 /tmp/otadata-app1.bin
+# 시리얼 로그 받기 (보드를 재부팅하지 않고 듣기)
+~/.platformio/penv/bin/python tools/partition_spike/send.py --port $PORT --listen 180 | tee qa.log
+```
+
+- 표와 실행 슬롯은 `ESPTOOL read-flash 0x8000 0xC00 pt.bin` + `python3 scripts/partition_table.py show pt.bin`, `ESPTOOL read-flash 0xe000 0x2000 od.bin` + `python3 scripts/partition_table.py otadata od.bin`.
+- 시험 목록과 기대 결과는 `docs/wave2-migration.md` 앞부분의 "사무실 QA" 표.

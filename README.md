@@ -5,6 +5,10 @@ HAS 매장 장치 펌웨어를 한 레포에서 관리하고 릴리스한다. �
 | 장치 | 폴더 | 프로필 (매장) |
 |---|---|---|
 | 덕트 | `devices/duct` | `store2-badland` (2호점 badland), `store2-city` (2호점 city), `store3-error` (3호점 the error) |
+| 제단 | `devices/altar` | 덕트와 같음 |
+| 아이템박스 | `devices/itembox` | 덕트와 같음 |
+| 발전기 | `devices/generator` | 덕트와 같음 |
+| 소제단 | `devices/subaltar` | 덕트와 같음 |
 
 작업 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있다.
 
@@ -33,14 +37,18 @@ flowchart LR
 ```
 HAS-Firmware/
 ├── devices/                    장치 하나 = PlatformIO 프로젝트 하나
-│   └── duct/
-│       ├── platformio.ini      매장 프로필 env (store2-badland, store2-city, store3-error)
-│       ├── store_profile.h     프로필별 WiFi 테마·서버 (빌드 플래그로 하나만 고름)
-│       ├── duct_pio.cpp        .ino 파일 묶음 (함수 선언은 duct.h)
-│       ├── *.ino, *.h          장치 코드. ota.ino = device_state → 릴리스 주소 → OTA
-│       ├── secrets.h.example   HMAC 키 자리 (실제 secrets.h는 커밋 안 함)
-│       └── tests/              호스트 테스트 (프로필 값, 게임 동작, OTA)
+│   ├── duct/
+│   │   ├── platformio.ini      매장 프로필 env (store2-badland, store2-city, store3-error)
+│   │   ├── store_profile.h     프로필별 WiFi 테마·서버 (빌드 플래그로 하나만 고름)
+│   │   ├── duct_pio.cpp        .ino 파일 묶음 (함수 선언은 duct.h)
+│   │   ├── *.ino, *.h          장치 코드. ota.ino = device_state → 릴리스 주소 → OTA
+│   │   ├── secrets.h.example   HMAC 키 자리 (실제 secrets.h는 커밋 안 함)
+│   │   └── tests/              호스트 테스트 (프로필 값, 게임 동작, OTA)
+│   └── altar/, itembox/, generator/, subaltar/   2차 이전 장치 (min_spiffs 표, ota.ino = HASOta 연결)
 ├── libraries/                  펌웨어가 쓰는 라이브러리 전부 + VERSIONS.md
+│   └── HASProfile/, HASOta/, HASPartition/   2차 이전 장치 공유 (프로필, OTA 요청, 파티션 표 이전)
+├── libraries-pinned/           장치 하나만 쓰는 다른 버전 라이브러리 (아이템박스 NeoPixel 1.15.5)
+├── partitions/min_spiffs.csv   2차 이전 장치 공통 파티션 표
 ├── platformio-common.ini       모든 장치 공통 빌드 설정 (플랫폼·보드·플래시·파티션)
 ├── docker/                     빌드 이미지 (PlatformIO + 툴체인 미리 설치)
 ├── toolchain/
@@ -57,7 +65,7 @@ HAS-Firmware/
 │   └── tests/                  스크립트 단위 테스트
 ├── tools/mock_store_server.py  매장 서버 흉내 (사무실·QA 시험용)
 ├── usb/                        USB ZIP에 들어가는 flash.bat / flash.sh
-├── docs/                       QA 공간 요구사항, 현장 덕트 이전 절차
+├── docs/                       QA 공간 요구사항, 현장 이전 절차 (덕트, 2차)
 └── .github/workflows/          ci, release, promote, builder-image
 ```
 
@@ -151,6 +159,8 @@ flowchart LR
 - 결과: 같은 버전이면 `setting`, 실패하면 `ota_error`, 성공하면 `setting` 후 재부팅.
 - 실패나 스킵 뒤에는 같은 요청을 다시 보내면 다시 실행한다.
 
+2차 이전 장치(제단, 아이템박스, 발전기, 소제단)는 OTA 요청을 받으면 앱을 받기 전에 파티션 표를 확인한다. 표가 옛 기본 표면 min_spiffs로 바꾸고(필요하면 자기 복사, 재부팅 두 번) 같은 요청으로 앱 OTA를 잇는다. 모르는 표는 `ota_error`. 부팅 로그 `[BOOT] … part=<표> slot=<슬롯>`과 `[PART]` 로그로 확인한다.
+
 ## 빌드 (Windows, Mac, Linux 공통)
 
 필요한 것: Docker Desktop(Windows는 WSL2), Python 3.9 이상, git
@@ -183,3 +193,5 @@ python scripts/docker_build.py python scripts/build.py --device duct   # dist/du
 - 덕트: [devices/duct/README.md](devices/duct/README.md)
 - QA 공간 요구사항과 사무실 시험 환경: [docs/qa-space.md](docs/qa-space.md)
 - 현장 덕트 이전(브리지): [docs/duct-migration.md](docs/duct-migration.md)
+- 2차 이전 장치: [devices/altar](devices/altar/README.md), [devices/itembox](devices/itembox/README.md), [devices/generator](devices/generator/README.md), [devices/subaltar](devices/subaltar/README.md)
+- 현장 2차 이전(브리지와 파티션 표): [docs/wave2-migration.md](docs/wave2-migration.md)
