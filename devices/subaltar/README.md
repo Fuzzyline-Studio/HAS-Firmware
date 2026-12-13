@@ -2,8 +2,6 @@
 
 원본: `Fuzzyline-HAS2/sub-altar` main f2d45c2 (v24). 히스토리는 원본 레포에 있다. 첫 릴리스는 `subaltar-v25`.
 
-하드웨어(회로도·핀맵·전원): [hardware/subaltar/](../../hardware/subaltar/)
-
 ## 프로필
 
 덕트와 같다(`store2-badland`, `store2-city`, `store3-error`). 값은 `libraries/HASProfile/src/has_profile.h`.

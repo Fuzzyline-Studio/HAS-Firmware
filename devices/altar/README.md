@@ -2,8 +2,6 @@
 
 원본: `Fuzzyline-HAS2/updated_temple` main ec05ef4 (v27). 히스토리는 원본 레포에 있다. 첫 릴리스는 `altar-v28`.
 
-하드웨어(회로도·핀맵·전원): [hardware/altar/](../../hardware/altar/)
-
 ## 프로필
 
 덕트와 같다(`store2-badland`, `store2-city`, `store3-error`). 값은 `libraries/HASProfile/src/has_profile.h`.

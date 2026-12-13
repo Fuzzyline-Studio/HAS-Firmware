@@ -2,8 +2,6 @@
 
 원본: `Fuzzyline-Studio/updated_duct` a525de5 (v33). 히스토리는 원본 레포에 있다.
 
-하드웨어(회로도·핀맵·전원): [hardware/duct/](../../hardware/duct/)
-
 ## 프로필
 
 | 프로필 | 매장 | 테마 | 서버 |
