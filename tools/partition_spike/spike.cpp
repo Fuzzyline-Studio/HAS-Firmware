@@ -37,7 +37,11 @@ static void WriteAndCheck(const uint8_t *table)
     bool ok = port.write_table(table);
     unsigned long ms = millis() - t0;
     bool same = ok && port.read_table(g_check) && memcmp(g_check, table, HAS_PART_TABLE_LEN) == 0;
-    Serial.printf("write=%s readback=%s %lums\n", ok ? "ESP_OK" : "FAIL", same ? "same" : "DIFF", ms);
+    if (ok)
+        Serial.printf("write=ESP_OK readback=%s %lums\n", same ? "same" : "DIFF", ms);
+    else
+        Serial.printf("write=FAIL err=0x%x readback=%s %lums\n", port.last_error ? (unsigned)port.last_error() : 0u,
+                      same ? "same" : "DIFF", ms);
 }
 
 void setup()

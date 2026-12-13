@@ -5,6 +5,7 @@
   ~/.platformio/penv/bin/python tools/partition_spike/send.py --port … --listen 120 > qa.log   # 명령 없이 듣기
 """
 import argparse
+import codecs
 import sys
 import time
 
@@ -22,6 +23,7 @@ def main() -> int:
     s.dtr = False   # 포트를 열 때 보드가 재부팅되지 않게 (열기 전에 정한다)
     s.rts = False
     s.open()
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")   # 청크 경계에 걸린 한글을 이어 붙인다
     try:
         time.sleep(0.2)
         s.reset_input_buffer()
@@ -31,7 +33,7 @@ def main() -> int:
         while time.time() < end:
             data = s.read(256)
             if data:
-                sys.stdout.write(data.decode("utf-8", "replace"))
+                sys.stdout.write(decoder.decode(data))
                 sys.stdout.flush()
     finally:
         s.close()
