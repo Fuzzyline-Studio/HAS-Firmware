@@ -2,6 +2,8 @@
 
 원본: `Fuzzyline-HAS2/updated_itembox` third_store 9539e2a (v34, 2호점 PI2용 badland 빌드). 히스토리는 원본 레포에 있다. 첫 릴리스는 `itembox-v35`.
 
+하드웨어(회로도·핀맵·전원): [hardware/itembox/](../../hardware/itembox/)
+
 ## 프로필
 
 덕트와 같다(`store2-badland`, `store2-city`, `store3-error`). 값은 `libraries/HASProfile/src/has_profile.h`.
