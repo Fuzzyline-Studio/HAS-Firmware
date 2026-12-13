@@ -1,0 +1,9 @@
+# 2차 이전 장치(아이템박스, 발전기, 제단, 소제단) 공통 표. Arduino 3.x min_spiffs.csv와 같다.
+# 바꾸면 python3 scripts/partition_table.py header 로 펌웨어에 넣는 표도 다시 만든다.
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x5000,
+otadata,  data, ota,     0xe000,  0x2000,
+app0,     app,  ota_0,   0x10000, 0x1E0000,
+app1,     app,  ota_1,   0x1F0000,0x1E0000,
+spiffs,   data, spiffs,  0x3D0000,0x20000,
+coredump, data, coredump,0x3F0000,0x10000,
