@@ -34,6 +34,12 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertIsNotNone(match)
                 self.assertEqual(sorted(o.strip() for o in match.group(1).split(",")), sorted(DEVICES))
 
+    def test_release_triggers_on_shared_wave2_libraries(self):
+        text = (REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        for path in ("devices/**", "libraries/HASProfile/**", "libraries/HASOta/**", "libraries/HASPartition/**"):
+            with self.subTest(path):
+                self.assertIn(f"'{path}'", text.split("workflow_dispatch:")[0])
+
     def test_ci_runs_shared_library_tests(self):
         text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("libraries/*/tests/run_tests.py", text)

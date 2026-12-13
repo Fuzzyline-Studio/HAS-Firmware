@@ -20,7 +20,7 @@ flowchart LR
     pr --> ci{"CI<br/>테스트·전체 빌드"}
     ci -->|통과 + 리뷰| main["main 머지"]
     ci -->|실패| code
-    main -->|"devices/** 가 바뀌면 자동"| rel["Release<br/>duct-vN 게시"]
+    main -->|"devices/** 또는 2차 이전 공유 라이브러리가 바뀌면 자동"| rel["Release<br/>duct-vN 게시"]
     rel --> dev["dev 채널"]
     dev -->|"Promote"| rc["rc 채널"]
     rc -->|"Promote + 승인"| prd["prd 채널"]
@@ -92,7 +92,7 @@ CI가 실패하면 같은 브랜치에서 고쳐 다시 push한다. PR의 CI가 
 
 ```mermaid
 flowchart LR
-    merge["main 머지<br/>(devices/** 변경)"] --> r1
+    merge["main 머지<br/>(devices/** 또는<br/>공유 라이브러리 변경)"] --> r1
     manual["수동 실행<br/>(Actions → Release)"] --> r1
     subgraph release["Release 워크플로 (release.yml)"]
         r1["다음 버전 계산<br/>(기존 최대 + 1)"] --> r2["실제 키로 프로필별 빌드"]
@@ -151,7 +151,7 @@ flowchart LR
 
 | 채널 | 의미 | 반영 | 장치에 보내는 `device_state` |
 |---|---|---|---|
-| dev | 개발 중 | `devices/**`가 바뀐 main 머지마다 자동 | `github_dev` |
+| dev | 개발 중 | `devices/**` 또는 2차 이전 공유 라이브러리(`libraries/HASProfile`·`HASOta`·`HASPartition`)가 바뀐 main 머지마다 자동 (공유 라이브러리는 제단·아이템박스·발전기·소제단만 다시 게시, 덕트는 제외) | `github_dev` |
 | rc | QA 대상 | Actions → Promote (rc) | `github_rc` |
 | prd | QA 통과 | Actions → Promote (prd, 승인 필요) | `github` 또는 `github_prd` |
 | (버전 고정) | 롤백, 한 대만 먼저 시험 | 없음 | `github@34` |

@@ -52,6 +52,16 @@ class FirmwareTargetsTest(unittest.TestCase):
         self.assertEqual(devices_from_paths(paths), ["duct"])
         self.assertEqual(devices_from_paths(["README.md"]), [])
 
+    def test_shared_wave2_libraries_map_to_wave2_devices_not_duct(self):
+        wave2 = ["altar", "generator", "itembox", "subaltar"]
+        for library in ("HASProfile", "HASOta", "HASPartition"):
+            with self.subTest(library):
+                self.assertEqual(devices_from_paths([f"libraries/{library}/src/x.cpp"]), wave2)
+                self.assertEqual(devices_from_paths([f"libraries/{library}/tests/host_tests.cpp"]), wave2)
+        self.assertEqual(devices_from_paths(["libraries/HASPartition/src/x.cpp", "devices/duct/duct.ino"]),
+                         ["altar", "duct", "generator", "itembox", "subaltar"])
+        self.assertEqual(devices_from_paths(["libraries/Other/src/x.cpp", "libraries/HASPartitionX/a.h"]), [])
+
 
 if __name__ == "__main__":
     unittest.main()
