@@ -16,7 +16,6 @@
 #include <SimpleTimer.h>
 #include <esp_task_wdt.h>
 
-#include <SecureOTA.h>
 #include "secrets.h"
 
 

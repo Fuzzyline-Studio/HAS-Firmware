@@ -47,6 +47,16 @@ DEVICES = {
         version_floor=33,
         app_slot_bytes=0x140000,
     ),
+    "altar": Device(
+        name="altar",
+        directory="devices/altar",
+        profiles=("store2-badland", "store2-city", "store3-error"),
+        version_floor=27,
+        app_slot_bytes=MIN_SPIFFS_APP_SLOT,
+        profile_header=HAS_PROFILE_H,
+        bridge_slot_bytes=BRIDGE_SLOT,
+        partition_csv=MIN_SPIFFS_CSV,
+    ),
 }
 
 

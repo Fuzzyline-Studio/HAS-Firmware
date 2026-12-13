@@ -98,7 +98,11 @@ void DataChange()
             (String)(const char *)cur["device_state"] + " -> " +
             (String)(const char *)my["device_state"]);
         any_change = true;
-        if ((String)(const char *)my["device_state"] == "activate")
+        if (HandleOtaRequest((const char *)my["device_state"]))
+        {
+            // github, github_prd, github_rc, github_dev, github@버전 (ota.ino, libraries/HASOta)
+        }
+        else if ((String)(const char *)my["device_state"] == "activate")
         {
             sendCommand("page pgChipCount");
             NeoFunc = NeoGaming;
@@ -118,10 +122,6 @@ void DataChange()
             sendCommand("page pgAltarTag");
             NeoFunc = NeoTagger;
             activate_bool = true;
-        }
-        else if ((String)(const char *)my["device_state"] == "github")
-        {
-            ota.check();
         }
     }
 
