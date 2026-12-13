@@ -15,7 +15,6 @@
 #include <SimpleTimer.h>
 #include <esp_bt.h>
 
-#include <SecureOTA.h>
 #include "secrets.h"
 
 

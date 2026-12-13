@@ -81,7 +81,11 @@ void DataChange()
 
     if ((String)(const char *)my["device_state"] != (String)(const char *)cur["device_state"])
     {
-        if ((String)(const char *)my["device_state"] == "activate")
+        if (HandleOtaRequest((const char *)my["device_state"]))
+        {
+            // github, github_prd, github_rc, github_dev, github@버전 (ota.ino, libraries/HASOta)
+        }
+        else if ((String)(const char *)my["device_state"] == "activate")
         {
             altar_used_local = false;   // 제단 재활성화 → 로컬 잠금 해제(다음 봉헌 허용)
             sendCommand("page pgChipCount");
@@ -114,10 +118,6 @@ void DataChange()
             sendCommand("page pgAltarTag");
             NeopixelSet(red);   // blink - 네오픽셀 전체 빨간색(고정)
             NeoFunc = NeoNo;    // 호흡 애니메이션 없음
-        }
-        else if ((String)(const char *)my["device_state"] == "github")
-        {
-            ota.check();
         }
     }
 
