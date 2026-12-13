@@ -17,6 +17,8 @@ struct FakeDevice {
     bool marker = false;
     bool copy_ok = true;
     bool spiffs_ok = true;
+    int fail_writes = 0;   // 앞으로 이만큼의 write_table은 false를 돌려주고 last_error가 0x105가 된다
+    bool erase_fail_err = false;
     int bad_writes = 0;   // 앞으로 이만큼의 write_table은 ESP_OK인데 한 바이트가 틀리게 써진다
     int writes = 0, reads = 0, copies = 0, restarts = 0, spiffs_erases = 0;
 };
@@ -33,6 +35,10 @@ inline bool FakeRead(uint8_t *out)
 inline bool FakeWrite(const uint8_t *t)
 {
     g_dev.writes++;
+    if (g_dev.fail_writes > 0) {
+        g_dev.fail_writes--;
+        return false;
+    }
     memcpy(g_dev.table, t, HAS_PART_TABLE_LEN);
     if (g_dev.bad_writes > 0) {
         g_dev.bad_writes--;
@@ -41,6 +47,7 @@ inline bool FakeWrite(const uint8_t *t)
     return true;
 }
 inline bool FakeEraseSpiffs() { g_dev.spiffs_erases++; return g_dev.spiffs_ok; }
+inline int FakeLastError() { return 0x105; }
 inline HasPartSlot FakeRunning() { return g_dev.running; }
 inline HasPartSlot FakeBoot() { return g_dev.boot; }
 inline bool FakeConfirmed() { return g_dev.confirmed; }
@@ -63,6 +70,6 @@ inline void FakeMarkerSet(bool on) { g_dev.marker = on; }
 inline const HasPartPort &FakePort()
 {
     static const HasPartPort port = {FakeRead, FakeWrite, FakeEraseSpiffs, FakeRunning, FakeBoot,
-                                     FakeConfirmed, FakeCopy, FakeRestartFn, FakeMarkerGet, FakeMarkerSet};
+                                     FakeConfirmed, FakeCopy, FakeRestartFn, FakeMarkerGet, FakeMarkerSet, FakeLastError};
     return port;
 }

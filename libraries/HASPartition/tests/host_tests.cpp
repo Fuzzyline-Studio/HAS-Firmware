@@ -238,6 +238,14 @@ static void t_restore_failure()
     CHECK(Run(log) == OUT_FAILED);
     CHECK(g_dev.writes == 2 * HAS_PART_WRITE_TRIES && g_dev.restarts == 0);
     CHECK(Has(log, "partition write failed, restore failed"));
+    CHECK(g_dev.marker);
+    CHECK(HasPartReadKind(FakePort()) == HAS_PART_UNKNOWN);   // 복구 쓰기가 틀어진 표
+    int writes = g_dev.writes;
+    Print again;   // 장치는 계속 실행 중: 같은 요청 재전송
+    CHECK(Run(again) == OUT_FAILED);
+    CHECK(Has(again, "[PART] table broken after failed restore"));
+    CHECK(!Has(again, "unknown partition table") && !Has(again, "interrupted"));
+    CHECK(g_dev.writes == writes && g_dev.spiffs_erases == 1 && g_dev.restarts == 0);
 }
 
 static void t_spiffs_erase_failure()
@@ -248,6 +256,36 @@ static void t_spiffs_erase_failure()
     CHECK(Run(log) == OUT_FAILED);
     CHECK(g_dev.writes == 0 && !g_dev.marker);   // 표를 건드리기 전이라 표시를 남기지 않는다
     CHECK(Has(log, "spiffs erase failed"));
+}
+
+static void t_error_codes_logged()
+{
+    Reset("arduino3_default.bin", A0, A0);
+    g_dev.fail_writes = 1;   // 첫 쓰기만 장치 오류(0x105)
+    Print log;
+    CHECK(Run(log) == OUT_RESTART);   // 재시도에서 성공
+    CHECK(Has(log, "table write attempt 1 failed err=0x105"));
+    CHECK(!Has(log, "attempt 2 failed"));
+
+    Reset("arduino3_default.bin", A0, A0);
+    g_dev.bad_writes = 1;   // 쓰기는 OK인데 읽기 확인이 틀림: 장치 오류 코드가 없다
+    Print mismatch;
+    CHECK(Run(mismatch) == OUT_RESTART);
+    CHECK(Has(mismatch, "table write attempt 1 failed\n"));
+
+    Reset("arduino3_default.bin", A0, A0);
+    g_dev.spiffs_ok = false;
+    Print erase;
+    CHECK(Run(erase) == OUT_FAILED);
+    CHECK(Has(erase, "spiffs erase failed err=0x105\n"));
+
+    Reset("arduino3_default.bin", A0, A0);   // last_error가 없는 포트: 줄이 그대로
+    g_dev.spiffs_ok = false;
+    HasPartPort bare = FakePort();
+    bare.last_error = nullptr;
+    Print none;
+    CHECK(HasPartPrepareForOta(bare, none) == HAS_PART_FAILED);
+    CHECK(Has(none, "spiffs erase failed\n") && !Has(none, "err="));
 }
 
 static void t_read_kind()
@@ -290,6 +328,7 @@ int main()
     t_write_failure_restores_original();
     t_restore_failure();
     t_spiffs_erase_failure();
+    t_error_codes_logged();
     t_read_kind();
 #endif
     if (g_fails) printf("    실패 %d건\n", g_fails);

@@ -109,12 +109,21 @@ HasPartKind HasPartReadKind(const HasPartPort &port)
     return HasPartClassify(s_table, sizeof(s_table));
 }
 
+// 실패한 장치 호출의 오류 코드를 " err=0x.."로 덧붙인다 (last_error가 있는 포트만)
+static void LogErr(const HasPartPort &port, Print &log)
+{
+    if (port.last_error != nullptr) log.printf(" err=0x%x", (unsigned)port.last_error());
+}
+
 static bool WriteVerified(const HasPartPort &port, const uint8_t *table, const char *what, Print &log)
 {
     for (int attempt = 1; attempt <= HAS_PART_WRITE_TRIES; attempt++) {
-        if (port.write_table(table) && port.read_table(s_check) && memcmp(s_check, table, HAS_PART_TABLE_LEN) == 0)
+        bool wrote = port.write_table(table);
+        if (wrote && port.read_table(s_check) && memcmp(s_check, table, HAS_PART_TABLE_LEN) == 0)
             return true;
-        log.printf("[PART] %s write attempt %d failed\n", what, attempt);
+        log.printf("[PART] %s write attempt %d failed", what, attempt);
+        if (!wrote) LogErr(port, log);
+        log.println();
     }
     return false;
 }
@@ -123,7 +132,9 @@ static bool WriteVerified(const HasPartPort &port, const uint8_t *table, const c
 static HasPartResult ReplaceTable(const HasPartPort &port, Print &log)
 {
     if (!port.erase_spiffs_new()) {
-        log.println("[PART] spiffs erase failed");
+        log.print("[PART] spiffs erase failed");
+        LogErr(port, log);
+        log.println();
         return HAS_PART_FAILED;
     }
     memset(s_target, 0xFF, sizeof(s_target));
@@ -161,6 +172,11 @@ HasPartResult HasPartPrepareForOta(const HasPartPort &port, Print &log)
     if (kind == HAS_PART_MIN_SPIFFS) {
         if (port.marker_get()) port.marker_set(false);
         return HAS_PART_CONTINUE;
+    }
+    if (kind == HAS_PART_UNKNOWN && port.marker_get()) {
+        // 지난 시도의 표 복구가 실패했고 장치는 아직 실행 중이다. 전원·리셋 없이 USB ZIP으로 설치해야 한다
+        log.println("[PART] table broken after failed restore - 전원을 끄거나 리셋하지 말고 그 프로필 USB ZIP으로 설치");
+        return HAS_PART_FAILED;
     }
     if (kind == HAS_PART_DEFAULT && port.marker_get()) {
         log.println("[PART] partition attempt interrupted - USB로 복구하거나 전원을 다시 켠 뒤 요청");

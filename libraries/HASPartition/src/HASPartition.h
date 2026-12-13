@@ -44,6 +44,7 @@ struct HasPartPort {
     void (*restart)();                          // 장치에서는 돌아오지 않는다
     bool (*marker_get)();                       // 표 교체 시도 표시 (RTC 메모리: 재부팅에 남고 전원 차단에 지워짐)
     void (*marker_set)(bool on);
+    int (*last_error)();                        // 선택(null 가능): 직전에 실패한 write_table·erase_spiffs_new의 플랫폼 오류 코드 (ESP32: esp_err_t)
 };
 
 HasPartKind HasPartClassify(const uint8_t *table, size_t len);
