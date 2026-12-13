@@ -38,7 +38,10 @@ void DataChanged()
       }
     }
     if(receiveMineOn == false && (String)(const char*)my["device_state"] != (String)(const char*)cur["device_state"]){
-      if((String)(const char*)my["device_state"] == "repaired_all"){ 
+      if (HandleOtaRequest((const char *)my["device_state"])) {
+        // github, github_prd, github_rc, github_dev, github@버전 (ota.ino, libraries/HASOta)
+      }
+      else if((String)(const char*)my["device_state"] == "repaired_all"){ 
         ptrRfidMode = WaitFunc;
         ptrCurrentMode = WaitFunc;
         EngineStop();
@@ -82,10 +85,6 @@ void DataChanged()
         ptrCurrentMode = WaitFunc;
         AllNeoOn(RED);
         SendCmd(NEXTION_PAGES[PG_PLAYER_LOSE]);
-      }
-      else if((String)(const char*)my["device_state"] == "github"){
-        Serial.println("[OTA] OTA 업데이트 요청 수신");
-        ota.check();
       }
     }
   }

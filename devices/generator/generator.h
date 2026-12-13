@@ -1,18 +1,22 @@
 #ifndef _DONE_ITEMBOX_CODE_
 #define _DONE_ITEMBOX_CODE_
 
+#ifndef FIRMWARE_VER
+#define FIRMWARE_VER 0   // 로컬 빌드. 릴리스는 build.py --version N 이 -D FIRMWARE_VER=N 으로 넣는다
+#endif
+#define HAS_STR_(x) #x
+#define HAS_STR(x) HAS_STR_(x)   // 숫자 매크로를 문자열 리터럴로 (부팅 표식용)
+#define HAS_DEVICE "generator"
+
+#include <has_profile.h>    // HAS_PROFILE, HAS_WIFI_THEME, HAS_SERVER (빌드 플래그로 매장 선택)
+#include <HASOta.h>         // OTA 요청 처리 (ota.ino)
+#include <HASPartition.h>   // 파티션 표 이전 (HASOta가 부름), 부팅 표식
+
 #include "Library_and_pin.h"
 const int rfid_num = 1; // 설치된 pn532의 개수
 
 //****************************************WIFI****************************************************************
-HAS2_Wifi has2wifi("http://172.30.1.44");
-SecureOTA ota(
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/generator/third_store/update.bin",
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/generator/third_store/version.txt",
-    "https://raw.githubusercontent.com/Fuzzyline-HAS2/generator/third_store/update.sig",
-    HMAC_SECRET,
-    FIRMWARE_VER
-);
+HAS2_Wifi has2wifi(HAS_SERVER);   // 실제 서버는 Setup(HAS_WIFI_THEME)이 정한다
 void DataChanged();
 void SettingFunc(void);
 void ActivateFunc(void);
@@ -143,5 +147,59 @@ void EncoderLoop();     // 매 loop마다 하드웨어 카운터 → encoderValu
 bool encoderAttached = false; // EncoderInit()에서 true로 전환
 
 long encoderValue = 0;     //현재 엔코더 값
+
+//==================== 함수 선언 (Arduino IDE 자동 선언 대신, 2차 이전) ====================
+// ota.ino
+bool HandleOtaRequest(const char *state);
+void PrintBootMarker();
+// Game_system.ino
+void StarterActivate();
+// Wifi.ino
+void DataChanged();
+void WaitFunc();
+void SettingFunc(void);
+void ActivateFunc(void);
+void ReadyFunc(void);
+// encoder.ino
+void EncoderInit();
+void EncoderAttach();
+void EncoderDetach();
+void EncoderLoop();
+// generator.ino
+void setup();
+void loop();
+// motor.ino
+void MotorInit();
+void EngineSpeeed(int enginePwm);
+void EngineStop();
+// neopixel.ino
+void NeoLightColor(int neoIdx, int* rgb);
+void NeopixelInit();
+void UpdateBrightness();
+void EncoderNeopixelOn(int neoNum);
+void NeoBlink(int neo, int neoColor, int cnt, int blinkTime);
+void AllNeoOn(int neoColor);
+// nextion.ino
+static void nxSend(const char* cmd);
+void NextionInit();
+void DisplayCheck();
+void NextionReceived(String *nextion_string);
+void SendCmd(String command);
+void LeftGenerator();
+void BatteryPackSend();
+// rfid.ino
+void RfidInit();
+void RfidLoopMain();
+void CheckingPlayers(uint8_t rfidData[32]);
+void BatteryPackCharge();
+void BatteryFinish();
+void StartFinish();
+// timer.ino
+void TimerInit();
+void WifiIntervalFunc();
+void GameTimerFunc();
+void BlinkTimerFunc();
+void BlinkTimerStart(int Neo, int NeoColor);
+void TimerRun();
 
 #endif

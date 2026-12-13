@@ -67,6 +67,16 @@ DEVICES = {
         bridge_slot_bytes=BRIDGE_SLOT,
         partition_csv=MIN_SPIFFS_CSV,
     ),
+    "generator": Device(
+        name="generator",
+        directory="devices/generator",
+        profiles=("store2-badland", "store2-city", "store3-error"),
+        version_floor=11,
+        app_slot_bytes=MIN_SPIFFS_APP_SLOT,
+        profile_header=HAS_PROFILE_H,
+        bridge_slot_bytes=BRIDGE_SLOT,
+        partition_csv=MIN_SPIFFS_CSV,
+    ),
 }
 
 
