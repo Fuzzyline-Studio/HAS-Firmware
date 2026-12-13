@@ -44,6 +44,16 @@ class WorkflowsTest(unittest.TestCase):
         text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("libraries/*/tests/run_tests.py", text)
 
+    def test_ci_runs_pinmap_check(self):
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 scripts/check_pinmap.py", text)
+
+    def test_hardware_files_are_binary(self):
+        text = (REPO / ".gitattributes").read_text(encoding="utf-8")
+        for pattern in ("*.epro binary", "*.pdf binary", "*.zip binary"):
+            with self.subTest(pattern):
+                self.assertIn(pattern, text.splitlines())
+
 
 if __name__ == "__main__":
     unittest.main()
