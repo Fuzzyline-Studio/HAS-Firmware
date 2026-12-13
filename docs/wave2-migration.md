@@ -18,7 +18,7 @@
 
 ## 사무실 QA (현장 전에, TTGO T1)
 
-준비는 [qa-space.md](qa-space.md)의 "2차 이전 장치 파티션 시험". 최소 소제단과 발전기 빌드로 한다.
+준비는 [qa-space.md](qa-space.md)의 "2차 이전 장치 파티션 시험". 최소 소제단과 발전기 빌드로 하고, **제단(altar) 빌드도 b·h·k를 한다**(제단만 loop 태스크가 30초 워치독에 등록돼 있어 자기 복사의 워치독 먹이 경로가 여기서만 시험된다).
 
 | # | 시작 상태 | 보낼 값 | 기대 결과 |
 |---|---|---|---|
@@ -30,7 +30,8 @@
 | f | a 뒤 | — | 0x3D0000~0x3F0000 모두 0xFF |
 | g | a 뒤 (발전기 제외) | — | a 전 NVS의 이름 문자열이 모두 남아 있다 |
 | h | b와 같은 시험에서 | `github_dev` 한 번 | 재전송 없이 끝까지, 서버 기록에 장치가 보낸 `device_state`는 `setting` 하나 |
-| i | 기본 표, app0, 시험용 빌드(`HAS_PART_TEST_RESTART_AFTER_MARK`) | `github_dev` | 재부팅 뒤 `partition attempt interrupted`, `ota_error`, 재부팅 반복 없음, 표는 기본 그대로 |
+| i | 기본 표, app0, 시험용 빌드(`HAS_PART_TEST_RESTART_AFTER_MARK`, 빌드 명령은 qa-space.md) | `github_dev` | 재부팅 뒤 `partition attempt interrupted`, `ota_error`, 재부팅 반복 없음, 표는 기본 그대로 |
+| i2 | i 직후 보드 전원을 완전히 끊었다 켠다(USB 뽑기) | `github_dev` | 시도 표시가 지워져 a와 같은 결과: 표 교체 → 재부팅 → v(N) 설치 (`interrupted` 없음). "전원을 껐다 켠 뒤 다시 요청"이 실제로 통하는지 확인 |
 | j | 아무 상태 | `github_x` | `[PART]` 로그 없이 `ota_error` |
 | k | b의 자기 복사 뒤 app0 첫 부팅 | — | 표 교체 직전 `[PART] table=default running=app0 boot=app0 confirmed=1` |
 
@@ -66,14 +67,16 @@ python3 scripts/legacy_bridge.py check-key --device <장치> --bin /tmp/old.bin 
    python3 scripts/fwcheck.py app.bin                              # header가 DIO/4MB/80m
    LC_ALL=C grep -c "파티션 버전 확인 실패" app.bin                 # 1 이상이어야 3절 2단계가 성립
    ```
-   부트로더를 새 빌드와 비교한다(새 빌드 = 그 버전 USB ZIP 안의 `bootloader.bin`):
-   ```bash
-   python3 - boot.bin <USB ZIP 푼 폴더>/bootloader.bin <<'EOF'
-   import sys
-   field, new = open(sys.argv[1], "rb").read(), open(sys.argv[2], "rb").read()
-   print("같음" if field[:len(new)] == new else "다름")
-   EOF
-   ```
+   부트로더를 새 빌드와 비교한다(새 빌드 = 그 버전 USB ZIP 안의 `bootloader.bin`). 아래 블록은 일부러 목록 들여쓰기 없이 둔다(들여쓰면 원문에서 복사했을 때 `EOF`가 줄 맨 앞이 아니어서 heredoc이 끝나지 않는다):
+
+```bash
+python3 - boot.bin <USB ZIP 푼 폴더>/bootloader.bin <<'EOF'
+import sys
+field, new = open(sys.argv[1], "rb").read(), open(sys.argv[2], "rb").read()
+print("같음" if field[:len(new)] == new else "다름")
+EOF
+```
+
 3. 버전을 옛 레포 이력과 맞춰 그 매장 장치가 읽는 옛 채널(레포·브랜치)을 확정한다.
 4. 같은 매장 훈련소의 아이템박스·발전기·제단·소제단이 어느 채널을 읽는지도 확인한다(대시보드 훈련소 버전과 `Train_*` 레포 이력). 본게임 채널을 읽는 훈련소 장치는 5절처럼 다룬다.
 5. 표가 unknown이거나, 부트로더가 "다름"이거나, 앱 헤더가 DIO/4MB/80m가 아니거나, 3절 2단계 문자열이 없으면 **멈추고** 설계를 다시 본다.
@@ -103,7 +106,9 @@ python3 scripts/legacy_bridge.py check-key --device <장치> --bin /tmp/old.bin 
    ```bash
    gh release download <장치>-v<N> --repo Fuzzyline-Studio/HAS-Firmware --dir /tmp/<장치>-v<N>
    python3 scripts/legacy_bridge.py stage --version <N> --profile <프로필> --release-dir /tmp/<장치>-v<N> --legacy-dir ../<옛 레포> --drop-partition-files
-   git -C ../<옛 레포> add -A update.bin update.sig version.txt partitions.bin partitions.sig partition_version.txt
+   git -C ../<옛 레포> add -- update.bin update.sig version.txt
+   git -C ../<옛 레포> rm -q --ignore-unmatch -- partitions.bin partitions.sig partition_version.txt
+   git -C ../<옛 레포> status --short        # 커밋 전에: 파티션 파일 세 개가 삭제(D)로 올라 있는지 본다 (발전기 레포는 원래 없어 비어도 정상)
    git -C ../<옛 레포> commit -m "브리지: <프로필> v<N>"
    git -C ../<옛 레포> push        # 확인받고 실행
    ```
@@ -122,6 +127,7 @@ python3 scripts/legacy_bridge.py check-key --device <장치> --bin /tmp/old.bin 
 - `partition attempt interrupted`: 지난 시도가 끊겼다. 표를 읽어(1절) 기본 표면 전원을 껐다 켠 뒤 다시 요청한다.
 - `partition write failed, original table restored`: 표는 원래대로다. 전원을 껐다 켠 뒤 다시 요청한다.
 - `partition write failed, restore failed`: **전원을 끄지 말고** 그 프로필 USB ZIP으로 설치한다.
+- `table broken after failed restore`: 위 `restore failed`가 난 뒤 같은 요청을 다시 보낸 것이다. 표가 깨진 채 장치만 아직 돌고 있다. **전원을 끄거나 리셋하지 말고**(USB로 표를 읽는 것도 보드를 리셋한다) 그 프로필 USB ZIP으로 설치한다.
 
 ## 4. 여러 매장이 읽는 옛 채널
 

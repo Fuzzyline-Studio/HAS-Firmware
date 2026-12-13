@@ -50,5 +50,12 @@ ESPTOOL --port $PORT write-flash 0xe000 /tmp/otadata-app1.bin
 ~/.platformio/penv/bin/python tools/partition_spike/send.py --port $PORT --listen 180 | tee qa.log
 ```
 
+- 행 i(시도 직후 재부팅)는 `HAS_PART_TEST_RESTART_AFTER_MARK`를 넣은 시험용 빌드가 필요하다. `build.py`는 `PLATFORMIO_BUILD_FLAGS`를 `-D FIRMWARE_VER=<버전>` 하나로 덮어쓰고 이 빌드를 검사에서 거부하므로(`시험 전용 빌드 흔적`) 쓰지 않는다. 빌드 이미지 안에서 `pio`를 직접 부른다.
+
+  ```bash
+  python3 scripts/docker_build.py env PLATFORMIO_BUILD_FLAGS="-D FIRMWARE_VER=0 -D HAS_PART_TEST_RESTART_AFTER_MARK" pio run -d devices/subaltar -e store3-error
+  ```
+
+  결과는 `devices/subaltar/.pio/build/store3-error/firmware.bin`이다(`dist/`에 복사되지 않으니 릴리스 경로와 섞이지 않는다). 위 "기본 표 + app0 실행"에서 `$D/firmware.bin` 대신 이 파일을 쓰고, bootloader·boot_app0은 `$D`의 것을 그대로 쓴다. 시험이 끝나면 `rm -rf devices/subaltar/.pio/build/store3-error`로 지운다(다음 일반 빌드가 다시 만든다). 로그에 `[PART] test: restart after marker`가 보여야 시험용 빌드다.
 - 표와 실행 슬롯은 `ESPTOOL read-flash 0x8000 0xC00 pt.bin` + `python3 scripts/partition_table.py show pt.bin`, `ESPTOOL read-flash 0xe000 0x2000 od.bin` + `python3 scripts/partition_table.py otadata od.bin`.
 - 시험 목록과 기대 결과는 `docs/wave2-migration.md` 앞부분의 "사무실 QA" 표.
