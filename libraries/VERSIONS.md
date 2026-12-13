@@ -18,7 +18,7 @@
 | ArduinoJson | 6.19.4 | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 | 35e357c91ad3376b159c0b74834344e0d8ddd72459ae1f83b81ce8789757640b | 아니오 | 외부 |
 | DFRobotDFPlayerMini | 1.0.5 | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 (폴더 DFRobotDFPlayerMini-master) | 58f134829763dfbd9914664ec27b72c59d0e0a1d368480f2576c239ef845a531 | 아니오 | 외부 |
 | ITEADLIB_Arduino_Nextion | - | Legacy-Fuzzyline-Studio/libraries@e5d8fbad49b4017c14b11b4129e7b050be4eb6f3 (폴더 ITEADLIB_Arduino_Nextion-master) | 3bca532f374c8040a19783e66272f7ca2fd5b6f57543e7da23c92d27361a76c2 | 아니오 | 외부 |
-| HASPartition | 1.0.0 | 이 레포 (2차 이전 설계 10절) | 4c558a48d13efe7d59dc21b62ecbeec074bd2440696c74d3d314a6c80609863f | 아니오 | 우리 |
+| HASPartition | 1.0.0 | 이 레포 (2차 이전 설계 10절) | bcd05eb93a32c172e0d5afff977e6e39098a533bf5a52d3055d351b880ab5084 | 아니오 | 우리 |
 
 ## 수정 기록
 
