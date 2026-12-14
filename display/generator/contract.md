@@ -8,16 +8,16 @@ HMI: generator_game.HMI (옛 버전 generator_game_v1.HMI)
 
 | 키 | 보내는 곳 | 뜻 |
 |---|---|---|
-| `page pgBeforeTagger` | devices/generator/generator.h:80 | |
-| `page pgEscapeOpen` | devices/generator/generator.h:84 | repaired_all 상태 탈출구 열림 화면 |
-| `page pgFixed` | devices/generator/generator.h:78 | repaired 상태 수리 완료 화면 |
+| `page pgBeforeTagger` | devices/generator/generator.h:80 (목록에만 있음, 보내는 코드 못 찾음) | 쓰이지 않음 |
+| `page pgEscapeOpen` | devices/generator/generator.h:84, devices/generator/Wifi.ino:50, devices/generator/rfid.ino:136 | device_state가 repaired_all일 때 탈출구 열림 화면 |
+| `page pgFixed` | devices/generator/generator.h:78, devices/generator/Wifi.ino:62, devices/generator/rfid.ino:141 | repaired 상태 수리 완료 화면 |
 | `page pgItemTaken` | devices/generator/nextion.ino:28 | 테스트용: Nextion이 test를 보내면 이 화면으로 바꿈 |
-| `page pgLocked` | devices/generator/generator.h:79 | |
-| `page pgPlayerLose` | devices/generator/generator.h:83 | player_lose 상태 화면 |
-| `page pgPlayerWin` | devices/generator/generator.h:82 | player_win 상태 화면 |
-| `page pgPreTagger` | devices/generator/generator.h:81 | setting 상태 화면 |
-| `page pgStarter` | devices/generator/generator.h:77 | 배터리팩 가득 찬 뒤 시동 화면 |
-| `page pgUnlocked` | devices/generator/generator.h:76 | activate 상태 화면 |
+| `page pgLocked` | devices/generator/generator.h:79 (목록에만 있음, 보내는 코드 못 찾음) | 쓰이지 않음 |
+| `page pgPlayerLose` | devices/generator/generator.h:83, devices/generator/Wifi.ino:89 | player_lose 상태 화면 |
+| `page pgPlayerWin` | devices/generator/generator.h:82, devices/generator/Wifi.ino:83 | player_win 상태 화면 |
+| `page pgPreTagger` | devices/generator/generator.h:81, devices/generator/Wifi.ino:103, devices/generator/Wifi.ino:147 | setting·ready 상태 화면(SettingFunc, ReadyFunc) |
+| `page pgStarter` | devices/generator/generator.h:77, devices/generator/rfid.ino:107 | 배터리팩 가득 찬 뒤 시동 화면 |
+| `page pgUnlocked` | devices/generator/generator.h:76, devices/generator/Wifi.ino:118 | activate 상태 화면(ActivateFunc) |
 | (동적) | devices/generator/nextion.ino:38 | `"page E" + command.substring(5)` — 언어가 EN이면 받은 page 명령에서 이름 앞에 E를 붙임 |
 
 ## 컴포넌트

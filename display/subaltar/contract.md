@@ -21,7 +21,7 @@ HMI: subaltar_game.HMI, subaltar_train.HMI
 
 | 키 | 보내는 곳 | 뜻 |
 |---|---|---|
-| `pgCardCheckin.wNoChip.en=` | devices/subaltar/sensor.ino:87, devices/subaltar/sensor.ino:185 | 칩 없음·사용 불가 안내 켜기 |
+| `pgCardCheckin.wNoChip.en=` | devices/subaltar/sensor.ino:87, devices/subaltar/sensor.ino:185 | 잘못된 태그·봉헌 불가 시 사용 불가 안내 켜기(87: 태그 형식이 G#P#가 아님, 185: tagger가 아니거나 tagger인데 바칠 칩이 없음) |
 | `pgChipCount.vMaxChip.val=` | devices/subaltar/game_state.ino:133 | 최대 칩 수(max_chip) |
 | `pgChipCount.vSacrificeChip.val=` | devices/subaltar/game_state.ino:128 | 제물로 바친 칩 수(taken_chip) |
 | `pgSetting.vLanguage.val=` | devices/subaltar/display.ino:79 | 언어 설정(0=EN, 1=KO) |
