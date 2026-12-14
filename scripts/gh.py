@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -11,7 +12,10 @@ class Gh:
         self.repo = repo
 
     def _run(self, *args: str) -> str:
-        result = subprocess.run(["gh", *args, "--repo", self.repo], check=True, capture_output=True, text=True)
+        result = subprocess.run(["gh", *args, "--repo", self.repo], capture_output=True, text=True)
+        if result.returncode != 0:
+            sys.stderr.write(result.stderr)  # gh의 거부 사유를 CI 로그에 남긴다
+            result.check_returncode()
         return result.stdout
 
     def release_tags(self) -> list:
