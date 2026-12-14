@@ -39,6 +39,7 @@ flowchart LR
 HAS-Firmware/
 ├── CLAUDE.md                   Claude 안내 (하드웨어 자료 찾는 법)
 ├── hardware/                   장치 PCB 자료 (회로도·핀맵·전원), 보드 버전별
+├── display/                    Nextion 화면·소리 (HMI·TFT·이미지·DFPlayer MP3·디자인 v6·exporter), 장치별
 ├── devices/                    장치 하나 = PlatformIO 프로젝트 하나
 │   ├── duct/
 │   │   ├── platformio.ini      매장 프로필 env (store2-badland, store2-city, store3-error)
@@ -59,6 +60,7 @@ HAS-Firmware/
 │   └── esptool.txt             USB ZIP에 넣는 esptool 버전·sha256
 ├── scripts/                    빌드·릴리스 스크립트 (Python, Windows·Mac·Linux 공통)
 │   ├── firmware_targets.py     장치 목록 (폴더, 프로필, 버전 하한)
+│   ├── check_display_contract.py   펌웨어 Nextion 명령 ↔ display/<장치>/contract.md 대조
 │   ├── docker_build.py         빌드 이미지 안에서 명령 실행 (네트워크 없이)
 │   ├── build.py                프로필 빌드 → dist/ (표식·헤더·크기 검사)
 │   ├── publish.py              서명 → 버전 릴리스 게시
