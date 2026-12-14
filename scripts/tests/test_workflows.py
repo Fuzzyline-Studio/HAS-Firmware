@@ -54,6 +54,19 @@ class WorkflowsTest(unittest.TestCase):
             with self.subTest(pattern):
                 self.assertIn(pattern, text.splitlines())
 
+    def test_checkouts_skip_display(self):
+        # display/ 바이너리(약 840MB)를 CI가 받지 않는다. 대응표만 받는다 (디스플레이 설계 9절)
+        for name in ("ci.yml", "release.yml", "promote.yml", "builder-image.yml"):
+            text = (REPO / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            checkouts = text.count("uses: actions/checkout@v4")
+            with self.subTest(name):
+                self.assertGreater(checkouts, 0)
+                self.assertEqual(text.count("filter: blob:none"), checkouts)
+                self.assertEqual(text.count("sparse-checkout-cone-mode: false"), checkouts)
+                self.assertEqual(text.count("!/display/"), checkouts)
+                self.assertEqual(text.count("/display/*/contract.md"), checkouts)
+                self.assertEqual(text.count("/display/*/sound.md"), checkouts)
+
 
 if __name__ == "__main__":
     unittest.main()

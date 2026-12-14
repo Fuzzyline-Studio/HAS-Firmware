@@ -36,6 +36,14 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/display/
+            /display/*/contract.md
+            /display/*/sound.md
       - name: 승격
         env:
           DEVICE: ${{ inputs.device }}
