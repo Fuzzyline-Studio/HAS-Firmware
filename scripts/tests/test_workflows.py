@@ -73,6 +73,10 @@ class WorkflowsTest(unittest.TestCase):
             with self.subTest(ext):
                 self.assertIn(f"*.{ext} binary", text.splitlines())
 
+    def test_ci_runs_display_contract_check(self):
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 scripts/check_display_contract.py", text)
+
 
 if __name__ == "__main__":
     unittest.main()
