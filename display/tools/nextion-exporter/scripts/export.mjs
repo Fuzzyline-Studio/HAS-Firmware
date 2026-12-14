@@ -38,7 +38,7 @@
  *   npm run export
  *   npm run export -- --watch
  *   npm run export -- --only=screen_main
- *   npm run export -- --path=v3        # designs/v3/** 파일만 (target name 무관)
+ *   npm run export -- --path=v6        # designs/v6/** 파일만 (target name 무관)
  *   npm run export -- --no-auto        # legacy (data-nx-export 있는 것만)
  *   npm run export -- --compare        # 원본 vs 재조립 스크린샷 diff 생성
  *   npm run export -- --no-markers     # jpg/anim 배경에 overlay 위치 마커 그리지 않음

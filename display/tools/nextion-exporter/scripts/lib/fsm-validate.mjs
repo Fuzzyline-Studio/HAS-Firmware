@@ -12,7 +12,7 @@
  */
 
 import { loadFsm, validate, stateNames, unreachableStates } from
-  '../../../../designs/v2/_design-src/has3/fsm-schema.mjs';
+  '../../../../designs/v6/_design-src/has3/fsm-schema.mjs';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 

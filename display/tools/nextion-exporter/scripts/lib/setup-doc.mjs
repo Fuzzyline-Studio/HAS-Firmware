@@ -581,7 +581,7 @@ export async function writeSetupDocs({ report, exportsDir, repoRoot }) {
       gauge: entries.filter(e => e.type === 'gauge').length,
     };
 
-    // designs/v2/temple/altar.html → exports/v2/temple/altar_SETUP.md
+    // designs/v6/altar/default_800x480.html → exports/v6/altar/default_800x480_SETUP.md
     const srcAbs = path.resolve(repoRoot, sourceFile);
     const relFromDesigns = path.relative(path.join(repoRoot, 'designs'), srcAbs);
     const stem = path.basename(relFromDesigns, path.extname(relFromDesigns));

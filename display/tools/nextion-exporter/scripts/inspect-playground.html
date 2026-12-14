@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<base href="/design/v3/_design-src/has3/">
+<base href="/design/v6/_design-src/has3/">
 <title>Nextion Playground</title>
 <link rel="stylesheet" href="colors_and_type.css?v=2">
 <link rel="stylesheet" href="animations.css?v=3">
@@ -429,7 +429,7 @@ const DEVICES = {
       { key: 'id', label: 'id', type: 'text', default: 'I01' },
     ],
   },
-  'sub-altar': {
+  'subaltar': {
     label: 'SubAltar (소제단)',
     fsmGlobal: 'SubAltarFSM',
     componentGlobal: 'SubAltar',
@@ -1106,18 +1106,18 @@ function bootWhenReady() {
 // ---------------- GUI editing — selection / drag / resize / inline text / grid ----------------
 // 디바이스 ↔ 소스 파일 매핑 (현재 has3 디자인은 단일 JSX 파일로 표현됨)
 const DEVICE_SRC = {
-  altar: 'v3/_design-src/has3/Altar.jsx',
-  generator: 'v3/_design-src/has3/Generator.jsx',
-  itembox: 'v3/_design-src/has3/ItemBox.jsx',
-  'sub-altar': 'v3/_design-src/has3/SubAltar.jsx',
-  glove: 'v3/_design-src/has3/Glove.jsx',
+  altar: 'v6/_design-src/has3/Altar.jsx',
+  generator: 'v6/_design-src/has3/Generator.jsx',
+  itembox: 'v6/_design-src/has3/ItemBox.jsx',
+  'subaltar': 'v6/_design-src/has3/SubAltar.jsx',
+  glove: 'v6/_design-src/has3/Glove.jsx',
 };
 const DEVICE_FSM = {
-  altar: 'v3/_design-src/has3/Altar.fsm.js',
-  generator: 'v3/_design-src/has3/Generator.fsm.js',
-  itembox: 'v3/_design-src/has3/ItemBox.fsm.js',
-  'sub-altar': 'v3/_design-src/has3/SubAltar.fsm.js',
-  glove: 'v3/_design-src/has3/Glove.fsm.js',
+  altar: 'v6/_design-src/has3/Altar.fsm.js',
+  generator: 'v6/_design-src/has3/Generator.fsm.js',
+  itembox: 'v6/_design-src/has3/ItemBox.fsm.js',
+  'subaltar': 'v6/_design-src/has3/SubAltar.fsm.js',
+  glove: 'v6/_design-src/has3/Glove.fsm.js',
 };
 
 // 펜딩 변경 큐: key (guiId 또는 nxName) → { selector:{guiId?,nxName?}, path, style?, text? }
@@ -2128,7 +2128,7 @@ function openEditor() {
     const has = p => editorState.files.some(f => f.path === p);
     if (!has(target)) {
       const dev = DEVICES[store.device];
-      const want = 'v3/_design-src/has3/' + dev.componentGlobal + '.jsx';
+      const want = 'v6/_design-src/has3/' + dev.componentGlobal + '.jsx';
       target = has(want) ? want : (editorState.files[0]?.path);
     }
     if (target) {

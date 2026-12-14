@@ -25,20 +25,22 @@ import {
   listSlots,
   stateNames,
   unreachableStates,
-} from '../../../../designs/v2/_design-src/has3/fsm-schema.mjs';
+} from '../../../../designs/v6/_design-src/has3/fsm-schema.mjs';
+
+const FSM_NAMES = { subaltar: 'SubAltar', itembox: 'ItemBox' };
 
 /**
  * 소스 HTML 경로에서 짝이 되는 fsm.js 파일을 추론.
- * `designs/v2/altar/default_800x480.html`
- *   → `designs/v2/_design-src/has3/<Device>.fsm.js` 중 존재하는 것
+ * `designs/v6/altar/default_800x480.html`
+ *   → `designs/v6/_design-src/has3/<Device>.fsm.js` 중 존재하는 것
  *
  * 장치 이름은 HTML 의 부모 디렉토리명 (altar, generator, ...).
  * fsm.js 는 파스칼케이스 `Altar.fsm.js` 형식.
  */
 async function findFsmFile(htmlPath, repoRoot) {
   const htmlAbs = path.resolve(repoRoot, htmlPath);
-  const deviceDir = path.dirname(htmlAbs);           // designs/v2/altar
-  const vDir = path.dirname(deviceDir);               // designs/v2
+  const deviceDir = path.dirname(htmlAbs);           // designs/v6/altar
+  const vDir = path.dirname(deviceDir);               // designs/v6
   const device = path.basename(deviceDir);            // altar
 
   const designSrcBase = path.join(vDir, '_design-src');
@@ -47,8 +49,8 @@ async function findFsmFile(htmlPath, repoRoot) {
     const projects = await fs.readdir(designSrcBase, { withFileTypes: true });
     for (const p of projects) {
       if (!p.isDirectory()) continue;
-      // Pascal-case 변환: altar → Altar, sub-altar → SubAltar
-      const pascal = device.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
+      // 폴더 이름 → FSM 파일 이름. 폴더는 펌웨어 이름(subaltar, itembox)이라 대소문자를 표로 맞춘다.
+      const pascal = FSM_NAMES[device] ?? device.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
       candidates.push(path.join(designSrcBase, p.name, `${pascal}.fsm.js`));
     }
   } catch {
