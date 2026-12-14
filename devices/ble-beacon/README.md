@@ -31,6 +31,8 @@ python -m unittest discover -s scripts/tests
 
 - BLE 검사 앱의 수동 스캔으로 광고 본문의 0x09를 확인한다. 화면, 실제 이름과 장갑의 위치 보고를 대조한다.
 - BOOT, LCD 방향과 표시 영역, 설정 취소·시간 초과, 전원 복원, 두 동글 사이와 인접 방의 판정을 실물로 확인한다.
-- 이 초안은 공식 배포 대상에 등록하지 않았다. 매장 배포 전에는 S3 이미지·주소 검증, 정식 USB ZIP, 새 장치 OTA·서명·채널·CI 등록을 완료하고 저장소 규칙에 따라 리뷰와 QA를 거친다.
+- 공식 배포 대상(`ble-beacon`)으로 등록돼 있다. main에 머지되면 `ble-beacon-vN` 릴리스와 `ble-beacon-vN-store1-origin-usb.zip`이 만들어진다. 매장용은 prd 채널에 오른 버전의 USB ZIP만 쓴다.
+- 매장 WiFi에 붙지 않으므로 OTA가 없다(`ota=False`). 업데이트는 USB ZIP으로 한다. 저장된 ID는 USB 재설치 뒤에도 남는다(NVS를 지우지 않음).
+- USB ZIP의 `flash.bat`이 포트를 못 잡거나 실패하면 동글을 뽑고 BOOT를 누른 채 다시 꽂은 뒤 다시 실행한다.
 
 [보드 사양](https://docs.waveshare.com/ESP32-S3-GEEK) · [LCD 배선도](https://files.waveshare.com/wiki/ESP32-S3-GEEK/ESP32-S3-GEEK-Schematic1.pdf) · [Origin의 방 매핑](https://github.com/Fuzzyline-Studio/New_HAS1/blob/b1561e1e8e5235b13eced79a6430a1792bf009e4/devices/iotglove/iotglove_beetle/beacon_map.h) · [저장소 기여 규칙](../../CONTRIBUTING.md)

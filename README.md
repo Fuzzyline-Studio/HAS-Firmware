@@ -9,6 +9,7 @@ HAS 매장 장치 펌웨어를 한 레포에서 관리하고 릴리스한다. �
 | 아이템박스 | `devices/itembox` | 덕트와 같음 |
 | 발전기 | `devices/generator` | 덕트와 같음 |
 | 소제단 | `devices/subaltar` | 덕트와 같음 |
+| 복도 BLE 동글 | `devices/ble-beacon` | `store1-origin` (1호점 the origin) — ESP32-S3, USB 설치만(OTA 없음) |
 
 작업 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있다.
 

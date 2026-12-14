@@ -56,10 +56,12 @@
 ## 5. 새 장치 추가
 
 1. `devices/<이름>/`: PlatformIO 프로젝트(`platformio.ini`는 `platformio-common.ini`를 `extends`), 묶음 파일, `store_profile.h`, 덕트와 같은 방식의 OTA 처리
+   - 매장 WiFi에 붙지 않는 장치(예: `ble-beacon`)는 OTA 없이 `ota=False`로 두고 USB ZIP으로만 배포한다. `secrets.h.example`을 두지 않는다.
 2. `scripts/firmware_targets.py`: `DEVICES`에 추가. `version_floor`는 현장에 있는 그 장치의 가장 높은 옛 버전
+   - ESP32가 아닌 칩이면 `chip`, `flash_layout`, 앱 헤더 기대값(`flash_mode/size/freq`)을 넣는다. 빌드 이미지에 그 칩 도구가 있는지 CI 빌드로 확인한다.
 3. `devices/<이름>/tests/run_tests.py`: 호스트 테스트
 4. `.github/workflows/release.yml`, `promote.yml`: `device` 선택지에 추가
-5. 현장 이전 절차 문서(`docs/<이름>-migration.md`)
+5. 현장 이전 절차 문서(`docs/<이름>-migration.md`). 옛 장치를 바꾸지 않는 새 설치 장치는 장치 README에 설치 절차를 둔다
 
 ## 6. 라이브러리
 

@@ -101,6 +101,18 @@ DEVICES = {
         bridge_slot_bytes=BRIDGE_SLOT,
         partition_csv=MIN_SPIFFS_CSV,
     ),
+    # 복도 BLE 동글 (Waveshare ESP32-S3-GEEK). 매장 WiFi에 붙지 않아 OTA가 없다. USB ZIP으로만 설치한다.
+    "ble-beacon": Device(
+        name="ble-beacon",
+        directory="devices/ble-beacon",
+        profiles=("store1-origin",),
+        version_floor=0,            # 현장에 옛 버전 없음. 첫 릴리스 ble-beacon-v1
+        app_slot_bytes=0x640000,    # default_16MB.csv
+        chip="esp32s3",
+        flash_layout=ESP32S3_FLASH_LAYOUT,
+        flash_size="16MB",
+        ota=False,
+    ),
     "subaltar": Device(
         name="subaltar",
         directory="devices/subaltar",

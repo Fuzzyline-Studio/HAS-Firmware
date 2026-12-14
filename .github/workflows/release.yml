@@ -8,7 +8,7 @@ on:
       device:
         description: 릴리스할 장치
         type: choice
-        options: [duct, altar, itembox, generator, subaltar]
+        options: [duct, altar, itembox, generator, subaltar, ble-beacon]
 
 permissions:
   contents: write

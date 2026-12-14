@@ -14,7 +14,7 @@ DEVICE_OPTIONS = re.compile(r"\n\s+device:\n(?:\s+\w+:.*\n)*?\s+options: \[([^\]
 
 class WorkflowsTest(unittest.TestCase):
     def test_all_devices_registered(self):
-        self.assertEqual(sorted(DEVICES), ["altar", "duct", "generator", "itembox", "subaltar"])
+        self.assertEqual(sorted(DEVICES), ["altar", "ble-beacon", "duct", "generator", "itembox", "subaltar"])
 
     def test_wave2_floors_and_tables(self):
         floors = {"altar": 27, "itembox": 34, "generator": 11, "subaltar": 24}   # 옛 채널 최신 (설계 8절)
