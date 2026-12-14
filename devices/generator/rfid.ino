@@ -75,6 +75,8 @@ void BatteryPackCharge()
     Serial.println("BatteyPack Charge");
     unsigned long batteryAnimationStart = millis();
     my["battery_pack"] = currentBattery + 1;
+    if(currentBattery + 1 == maxBattery)
+      SendCmd("wBatteryFull.en=1"); // 배터리팩 공급 완료 음성. 공급 중 음성(wBatteryCharge)은 HMI tBattery 타이머가 재생
     BatteryPackSend();
     has2wifi.Send((String)(const char*)tag["device_name"], "battery_pack", ("-1"));
     has2wifi.Send((String)(const char*)my["device_name"], "battery_pack", ("+1"));
