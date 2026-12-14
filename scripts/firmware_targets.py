@@ -24,6 +24,21 @@ MIN_SPIFFS_APP_SLOT = 0x1E0000
 BRIDGE_SLOT = 0x140000      # 옛 기본 표의 앱 슬롯. 옛 펌웨어가 이 크기까지만 받는다
 
 
+# USB 설치 때 쓰는 (주소, 파일) 순서. 칩마다 부트로더 주소가 다르다.
+ESP32_FLASH_LAYOUT = (
+    ("0x1000", "bootloader.bin"),
+    ("0x8000", "partitions.bin"),
+    ("0xe000", "boot_app0.bin"),
+    ("0x10000", "firmware.bin"),
+)
+ESP32S3_FLASH_LAYOUT = (
+    ("0x0", "bootloader.bin"),
+    ("0x8000", "partitions.bin"),
+    ("0xe000", "boot_app0.bin"),
+    ("0x10000", "firmware.bin"),
+)
+
+
 @dataclass(frozen=True)
 class Device:
     name: str
@@ -34,9 +49,18 @@ class Device:
     profile_header: str = ""     # 매장 값 헤더(레포 기준). 빈 값이면 <directory>/store_profile.h
     bridge_slot_bytes: int = 0   # 0이 아니면 앱이 이 크기 이하여야 한다(옛 펌웨어가 옛 표로 브리지를 받음)
     partition_csv: str = ""      # 레포 기준 파티션 CSV. 정하면 빌드한 partitions.bin과 앱 속 목표 표를 확인
+    chip: str = "esp32"                     # esptool --chip 값
+    flash_layout: tuple = ESP32_FLASH_LAYOUT
+    flash_mode: str = "DIO"                 # 앱 이미지 헤더 기대값 (fwcheck.image_header)
+    flash_size: str = "4MB"
+    flash_freq: str = "80m"
+    ota: bool = True                        # False면 secrets.h(HMAC 키)를 쓰지 않는다. USB로만 업데이트
 
     def profile_header_path(self) -> Path:
         return REPO / (self.profile_header or f"{self.directory}/store_profile.h")
+
+    def expected_header(self) -> dict:
+        return {"mode": self.flash_mode, "size": self.flash_size, "freq": self.flash_freq}
 
 
 DEVICES = {

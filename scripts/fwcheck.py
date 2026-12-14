@@ -13,7 +13,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SLOT_LIMIT_RATIO = 0.95
-EXPECTED_HEADER = {"mode": "DIO", "size": "4MB", "freq": "80m"}  # 현장 v32·v33 앱 헤더
+EXPECTED_HEADER = {"mode": "DIO", "size": "4MB", "freq": "80m"}  # 덕트(현장 v32·v33) 앱 헤더. 장치별 값은 firmware_targets.Device
 
 _MARKER = re.compile(rb"\[BOOT\] profile=([a-z0-9-]+) fw=([0-9]+)")
 _MODES = {0: "QIO", 1: "QOUT", 2: "DIO", 3: "DOUT"}

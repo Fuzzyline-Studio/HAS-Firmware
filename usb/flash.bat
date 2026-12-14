@@ -14,9 +14,10 @@ if /I not "%CONFIRM%"=="UPLOAD" (
   echo Cancelled.
   exit /b 1
 )
-esptool.exe --chip esp32 --port %PORT% --baud 460800 --before default_reset --after hard_reset write_flash -z --flash_mode keep --flash_freq keep --flash_size keep 0x1000 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 firmware.bin
+esptool.exe --chip @CHIP@ --port %PORT% --baud 460800 --before default_reset --after hard_reset write_flash -z --flash_mode keep --flash_freq keep --flash_size keep @FLASH_ARGS@
 if errorlevel 1 (
   echo Upload failed. Hold the BOOT button and try again.
+  echo USB stick boards: unplug, hold BOOT while plugging in, then run again.
   pause
   exit /b 1
 )

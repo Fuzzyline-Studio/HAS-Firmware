@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from firmware_targets import (BRIDGE_SLOT, DEVICES, MIN_SPIFFS_APP_SLOT, REPO, devices_from_paths,  # noqa: E402
                               get_device, profile_define)
+from fwcheck import EXPECTED_HEADER  # noqa: E402
 
 
 class FirmwareTargetsTest(unittest.TestCase):
@@ -18,6 +19,18 @@ class FirmwareTargetsTest(unittest.TestCase):
         self.assertEqual(duct.profiles, ("store2-badland", "store2-city", "store3-error"))
         self.assertEqual(duct.version_floor, 33)
         self.assertEqual(duct.app_slot_bytes, 0x140000)
+        # 덕트는 기존 ESP32(TTGO) 값 그대로
+        self.assertEqual(duct.chip, "esp32")
+        self.assertEqual(duct.flash_layout[0], ("0x1000", "bootloader.bin"))
+        self.assertEqual(duct.expected_header(), EXPECTED_HEADER)
+        self.assertTrue(duct.ota)
+
+    def test_flash_layouts_share_app_addresses(self):
+        for device in DEVICES.values():
+            with self.subTest(device.name):
+                self.assertEqual([name for _, name in device.flash_layout],
+                                 ["bootloader.bin", "partitions.bin", "boot_app0.bin", "firmware.bin"])
+                self.assertEqual(device.flash_layout[-1], ("0x10000", "firmware.bin"))
 
     def test_unknown_device_exits(self):
         with self.assertRaises(SystemExit):

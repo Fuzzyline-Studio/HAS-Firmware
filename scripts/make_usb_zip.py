@@ -6,6 +6,7 @@
 입력: dist/<장치>/<프로필>/{bootloader,partitions,boot_app0,firmware}.bin (build.py)
 출력: dist/release/<장치>-v<N>/<장치>-v<N>-<프로필>-usb.zip
 esptool.exe는 toolchain/esptool.txt의 공식 ZIP을 받아 sha256을 확인한 뒤 꺼낸다(.cache/에 보관).
+usb/flash.bat, flash.sh는 틀이다. 장치의 칩(@CHIP@)과 기록 주소(@FLASH_ARGS@)를 채워 넣는다.
 """
 from __future__ import annotations
 
@@ -21,12 +22,23 @@ from firmware_targets import REPO, Device, get_device  # noqa: E402
 from fwcheck import expect_marker  # noqa: E402
 from release_names import usb_zip_name, version_tag  # noqa: E402
 
-FLASH_LAYOUT = (
-    ("0x1000", "bootloader.bin"),
-    ("0x8000", "partitions.bin"),
-    ("0xe000", "boot_app0.bin"),
-    ("0x10000", "firmware.bin"),
-)
+PLACEHOLDERS = ("@CHIP@", "@FLASH_ARGS@")
+
+
+def flash_args(device: Device) -> str:
+    return " ".join(f"{address} {name}" for address, name in device.flash_layout)
+
+
+def render_flash_script(template: bytes, device: Device) -> bytes:
+    """틀의 자리표시를 장치 값으로 바꾼다. 빠진 자리표시가 있거나 남으면 중단."""
+    text = template.decode("ascii")
+    for placeholder in PLACEHOLDERS:
+        if placeholder not in text:
+            raise SystemExit(f"flash 스크립트 틀에 {placeholder}가 없습니다.")
+    text = text.replace("@CHIP@", device.chip).replace("@FLASH_ARGS@", flash_args(device))
+    if any(placeholder in text for placeholder in PLACEHOLDERS):
+        raise SystemExit("flash 스크립트에 채우지 않은 자리표시가 남았습니다.")
+    return text.encode("ascii")
 
 
 def read_kv(path: Path) -> dict:
@@ -55,16 +67,16 @@ def fetch_esptool(cache: Path) -> bytes:
         return z.read(names[0])
 
 
-def manifest_text(device: str, version: int, profile: str, files: dict) -> str:
-    lines = [f"device={device}", f"profile={profile}", f"version={version}", ""]
-    for address, name in FLASH_LAYOUT:
+def manifest_text(device: Device, version: int, profile: str, files: dict) -> str:
+    lines = [f"device={device.name}", f"chip={device.chip}", f"profile={profile}", f"version={version}", ""]
+    for address, name in device.flash_layout:
         lines.append(f"{address} {name} sha256={hashlib.sha256(files[name]).hexdigest()}")
     return "\n".join(lines) + "\n"
 
 
 def make_zip(device: Device, version: int, profile: str, dist: Path, esptool_exe: bytes) -> Path:
     source = dist / device.name / profile
-    files = {name: (source / name).read_bytes() for _, name in FLASH_LAYOUT}
+    files = {name: (source / name).read_bytes() for _, name in device.flash_layout}
     expect_marker(files["firmware.bin"], profile, version)
     out_dir = dist / "release" / version_tag(device.name, version)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -72,12 +84,12 @@ def make_zip(device: Device, version: int, profile: str, dist: Path, esptool_exe
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in files.items():
             z.writestr(name, data)
-        z.writestr("manifest.txt", manifest_text(device.name, version, profile, files))
+        z.writestr("manifest.txt", manifest_text(device, version, profile, files))
         z.writestr("esptool.exe", esptool_exe)
-        z.writestr("flash.bat", (REPO / "usb" / "flash.bat").read_bytes())
+        z.writestr("flash.bat", render_flash_script((REPO / "usb" / "flash.bat").read_bytes(), device))
         sh = zipfile.ZipInfo("flash.sh")
         sh.external_attr = 0o755 << 16
-        z.writestr(sh, (REPO / "usb" / "flash.sh").read_bytes())
+        z.writestr(sh, render_flash_script((REPO / "usb" / "flash.sh").read_bytes(), device))
     return out
 
 

@@ -67,7 +67,9 @@ def stage_release(device: Device, version: int, dist: Path, secret: str, commit:
     for profile in device.profiles:
         app = (dist / device.name / profile / "firmware.bin").read_bytes()
         expect_marker(app, profile, version)   # 프로필과 버전이 바이너리에 실제로 들어갔는지
-        expect_signing_key(app, profile, secret)
+        if device.ota:
+            expect_signing_key(app, profile, secret)
+        # OTA를 쓰지 않는 장치(USB 전용)도 서명은 붙인다. 채널 파일 구성을 모든 장치가 같게 둔다.
         bin_name, sig_name, version_name = asset_names(profile)
         signature = sign(app, secret)
         (out / bin_name).write_bytes(app)

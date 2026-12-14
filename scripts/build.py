@@ -7,7 +7,7 @@
   python scripts/docker_build.py python scripts/build.py --all
 
 모으는 파일: firmware.bin, bootloader.bin, partitions.bin, boot_app0.bin
-확인: 부팅 표식(프로필, 버전), 앱 이미지 헤더(DIO/4MB/80m), 앱 크기(슬롯의 95% 이하, 브리지 한도),
+확인: 부팅 표식(프로필, 버전), 앱 이미지 헤더(장치별 기대값, 덕트·2차 장치는 DIO/4MB/80m), 앱 크기(슬롯의 95% 이하, 브리지 한도),
       partitions.bin = 장치 표 CSV, 앱 속 목표 표, 옛 채널 문자열·시험 전용 빌드 흔적 없음 (설계 11절)
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from firmware_targets import DEVICES, REPO, Device, get_device  # noqa: E402
-from fwcheck import EXPECTED_HEADER, SLOT_LIMIT_RATIO, expect_marker, find_legacy_strings, find_test_hook_strings, image_header  # noqa: E402
+from fwcheck import SLOT_LIMIT_RATIO, expect_marker, find_legacy_strings, find_test_hook_strings, image_header  # noqa: E402
 from partition_table import parse_csv, table_bytes, used_length  # noqa: E402
 
 
@@ -35,8 +35,8 @@ def check_app(device: Device, app: bytes, partitions: bytes) -> list[str]:
     """빌드한 앱이 장치 규칙(설계 11절)을 지키는지. 문제 목록을 돌려준다(빈 목록 = 통과)."""
     problems = []
     header = image_header(app)
-    if header != EXPECTED_HEADER:
-        problems.append(f"앱 이미지 헤더 불일치: {header} (기대 {EXPECTED_HEADER})")
+    if header != device.expected_header():
+        problems.append(f"앱 이미지 헤더 불일치: {header} (기대 {device.expected_header()})")
     limit = int(device.app_slot_bytes * SLOT_LIMIT_RATIO)
     if len(app) > limit:
         problems.append(f"앱 크기 {len(app)}가 슬롯 95%({limit})를 넘습니다")
