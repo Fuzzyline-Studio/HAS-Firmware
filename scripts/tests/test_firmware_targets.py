@@ -40,6 +40,15 @@ class FirmwareTargetsTest(unittest.TestCase):
         self.assertEqual(profile_define("store3-error"), "HAS_PROFILE_STORE3_ERROR")
         self.assertEqual(profile_define("store2-badland"), "HAS_PROFILE_STORE2_BADLAND")
 
+    def test_ble_beacon_entry(self):
+        beacon = get_device("ble-beacon")
+        self.assertEqual(beacon.profiles, ("store1-origin",))
+        self.assertEqual(beacon.chip, "esp32s3")
+        self.assertEqual(beacon.flash_layout[0], ("0x0", "bootloader.bin"))
+        self.assertEqual(beacon.expected_header(), {"mode": "DIO", "size": "16MB", "freq": "80m"})
+        self.assertEqual(beacon.app_slot_bytes, 0x640000)
+        self.assertFalse(beacon.ota)
+
     def test_profiles_match_store_profile_h(self):
         for device in DEVICES.values():
             header = device.profile_header_path().read_text(encoding="utf-8")

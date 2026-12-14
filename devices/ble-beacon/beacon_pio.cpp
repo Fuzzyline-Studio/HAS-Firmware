@@ -11,6 +11,12 @@
 #error Select the ESP32-S3 store1-origin environment
 #endif
 
+#ifndef FIRMWARE_VER
+#define FIRMWARE_VER 0   // 로컬 빌드. 릴리스는 build.py --version N 이 -D FIRMWARE_VER=N 으로 넣는다
+#endif
+#define HAS_STR_(x) #x
+#define HAS_STR(x) HAS_STR_(x)
+
 namespace {
 WebServer web(80);
 Preferences prefs;
@@ -100,7 +106,9 @@ void save() {
 }
 
 void setup() {
-  Serial.begin(115200); pinMode(0,INPUT_PULLUP); panelInit();
+  Serial.begin(115200);
+  Serial.println("[BOOT] profile=" HAS_PROFILE " fw=" HAS_STR(FIRMWARE_VER));  // 릴리스 검사(fwcheck)가 찾는 표식
+  pinMode(0,INPUT_PULLUP); panelInit();
   storageReady=prefs.begin("hall-beacon",false);
   if (storageReady) id=beacon::decode(prefs.getString("config","").c_str());
   WiFi.mode(WIFI_OFF); BLEDevice::init("HAS");

@@ -5,7 +5,7 @@ on:
       device:
         description: 장치
         type: choice
-        options: [duct, altar, itembox, generator, subaltar]
+        options: [duct, altar, itembox, generator, subaltar, ble-beacon]
       version:
         description: 버전 번호 (예 34)
         type: string
