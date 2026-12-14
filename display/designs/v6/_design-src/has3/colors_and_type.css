@@ -1,0 +1,295 @@
+/* ============================================================
+   Hide And Seek 3호점 — Design Tokens
+   Digital Glitch / Corrupted Copy aesthetic
+   Device display framework: Nextion 800×480 (landscape),
+   480×800 (portrait, sub-altar 소제단), 320×240 (glove).
+   ============================================================ */
+
+:root {
+  /* ---------- Core palette ---------- */
+  /* Black & white drive everything — this is a broken-clone world. */
+  --has-black:        #000000;
+  --has-white:        #FFFFFF;
+
+  /* Gray ramp (from Figma: 217/132/202) */
+  --has-gray-900:     #0A0A0A;
+  --has-gray-800:     #141414;
+  --has-gray-700:     #2A2A2A;
+  --has-gray-500:     #848484;  /* rgb(132,132,132) */
+  --has-gray-300:     #CACACA;  /* rgb(202,202,202) */
+  --has-gray-200:     #D9D9D9;  /* rgb(217,217,217) — title-bar, panel bg */
+
+  /* ---------- Signal colors ---------- */
+  /* Used sparingly: state & role flags on device screens */
+  --has-signal-amber:   #FFC300;  /* caution / hold / charging (top CTA color) */
+  --has-signal-violet:  #A53BFF;  /* sub-altar (소제단) active / special rites */
+  --has-signal-violet-2:#8A38F5;  /* sub-altar dashed UI / selection stroke    */
+  --has-signal-red:     #FF0004;  /* alert / failure / "must hold life" */
+  --has-signal-crimson: #A80606;  /* hunter score / sacrifice counter   */
+
+  /* Role LED tints (from game spec: idle/ghost/revival) */
+  --has-led-idle:     #FFFFFF;    /* white — normal */
+  --has-led-ghost:    #2B7BFF;    /* blue  — life = 0 */
+  --has-led-revival:  #FFC300;    /* yellow — 60s invincible */
+
+  /* Low-sat "surface tints" from the legacy workspace —
+     useful for documentation / section backgrounds only. */
+  --has-surface-ghost:   rgba(202, 255, 249, 0.10);
+  --has-surface-revive:  rgba(255, 249, 202, 0.10);
+  --has-surface-hunter:  rgba(255, 202, 254, 0.10);
+  --has-surface-survive: rgba(215, 255, 202, 0.10);
+  --has-surface-hack:    rgba(255, 202, 202, 0.10);
+
+  /* ---------- Semantic (on-device screen) ---------- */
+  --screen-bg:         var(--has-black);
+  --screen-fg:         var(--has-white);
+  --screen-fg-dim:     var(--has-gray-500);
+  --screen-panel:      var(--has-gray-200);
+  --screen-panel-fg:   var(--has-black);
+  --screen-accent:     var(--has-signal-amber);
+  --screen-alert:      var(--has-signal-red);
+  --screen-special:    var(--has-signal-violet);
+  --screen-outline:    var(--has-gray-500);
+
+  /* Polish-pass tokens — section/meta labels & result panel sizing.
+     Section label = state-heading mono row at the top of each state screen
+     (BATTERY · 3/4, SACRIFICE COUNT, PUZZLE · STEPS …) — variant-tinted.
+     Meta = footer SYS lines, "FIXED · AWAITING OTHERS", etc — gray. */
+  --screen-meta:           var(--has-gray-500);
+  --screen-section-amber:  var(--has-signal-amber);
+  --screen-section-violet: var(--has-signal-violet);
+  --screen-section-green:  #3BFF72;
+  --screen-section-red:    var(--has-signal-red);
+
+  /* ---------- Typography ---------- */
+  /* Swagger TTF (SwaggerTTF_40.zi) is the canonical Nextion face.
+     No webfont ships with the repo — we substitute ChakraPetch/JetBrainsMono. */
+  --font-display:  "Chakra Petch", "Bebas Neue", "Noto Sans KR", sans-serif;
+  --font-body:     "Noto Sans KR", "Inter", system-ui, sans-serif;
+  --font-mono:     "JetBrains Mono", "JetBrainsMonoNL NF", ui-monospace, monospace;
+  --font-serif-kr: "Nanum Myeongjo", "Adobe Myungjo Std", serif;       /* used in 4× instances */
+  --font-glitch:   "Major Mono Display", "JetBrains Mono", monospace;  /* for corrupted / base64 titles */
+
+  /* Hero sizes match Figma usage counts (32/64/128 Inter Bold dominate) */
+  --fs-nameplate: 32px; /* device title bar */
+  --fs-body:      32px; /* primary on-screen copy */
+  --fs-hero:      64px; /* win/lose banners, big counters */
+  --fs-mega:      128px;/* section titles in spec sheets */
+  --fs-label:     24px; /* secondary labels */
+  --fs-hint:      18px; /* tips / micro copy */
+  --fs-button:    36px; /* touch buttons (sub-altar 소제단) */
+
+  /* Polish-pass typography — unified scales for state-screen and result-panel rows.
+     section-label = mono caption above active state content (e.g. "BATTERY · 3/4")
+     meta          = mono footer line ("FIXED · AWAITING OTHERS", SYS strings)
+     result-hero   = main GlitchText in victory/defeat panels (96 landscape, 80 portrait)
+     result-sub    = follow-up message ("Regroup at the altar")              */
+  --fs-section-label: 13px;
+  --fs-meta:          11px;
+  --fs-result-hero:   96px;
+  --fs-result-hero-portrait: 80px;
+  --fs-result-sub:    26px;
+
+  --lh-tight: 1.0;
+  --lh-body:  1.35;
+
+  --fw-regular: 400;
+  --fw-medium:  500;
+  --fw-bold:    700;
+
+  /* ---------- Spacing ---------- */
+  /* Derived from Figma: 24 gutter, 48 stack gap, 51 screen inset */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  24px;  /* gutter */
+  --space-6:  32px;
+  --space-7:  48px;  /* stack gap */
+  --space-8:  64px;
+
+  --screen-inset-x: 51px;   /* Plan_v2 content area starts at x=51  */
+  --screen-inset-y: 29px;   /* Title bar top y=29                  */
+
+  /* ---------- Shape ---------- */
+  --radius-none:   0px;
+  --radius-sm:     2px;
+  --radius-md:     8px;
+  --radius-pill:  48px;  /* sub-altar selector buttons */
+  --radius-circle: 9999px;
+
+  /* Borders — wireframe world, 1–4px strokes */
+  --stroke-hair:  1px;
+  --stroke-thin:  2px;
+  --stroke-bold:  3px;
+  --stroke-xbold: 4px;
+
+  /* ---------- Shadow / Glow ---------- */
+  /* No drop shadows in the source — glow effects instead */
+  --glow-amber:  0 0 12px rgba(255,195,0,0.65), 0 0 32px rgba(255,195,0,0.35);
+  --glow-violet: 0 0 12px rgba(165,59,255,0.70), 0 0 32px rgba(165,59,255,0.40);
+  --glow-red:    0 0 12px rgba(255,0,4,0.65),   0 0 32px rgba(255,0,4,0.35);
+  --glow-white:  0 0 8px  rgba(255,255,255,0.5);
+
+  /* ---------- Motion ---------- */
+  --ease-step:  steps(6, end);      /* choppy digital "tick" */
+  --ease-crt:   cubic-bezier(.2,.8,.2,1);
+  --dur-flash:  90ms;
+  --dur-quick:  160ms;
+  --dur-smooth: 320ms;
+  --dur-slow:   800ms;
+}
+
+/* ============================================================
+   Semantic class utilities
+   ============================================================ */
+.t-nameplate { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-nameplate); letter-spacing: 0.04em; text-transform: uppercase; }
+.t-body      { font-family: var(--font-body);    font-weight: var(--fw-bold); font-size: var(--fs-body); line-height: var(--lh-body); }
+.t-hero      { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-hero); line-height: var(--lh-tight); letter-spacing: 0.02em; }
+.t-mega      { font-family: var(--font-display); font-weight: var(--fw-bold); font-size: var(--fs-mega); line-height: var(--lh-tight); }
+.t-label     { font-family: var(--font-mono);    font-weight: var(--fw-medium); font-size: var(--fs-label); letter-spacing: 0.08em; text-transform: uppercase; }
+.t-hint      { font-family: var(--font-body);    font-weight: var(--fw-regular); font-size: var(--fs-hint); color: var(--has-gray-500); }
+.t-glitch    { font-family: var(--font-glitch);  letter-spacing: 0.04em; }
+
+/* Glitch text utility — subtle RGB split, NO emoji */
+.glitch-text {
+  position: relative;
+  color: var(--has-white);
+  display: inline-block;
+}
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glitch-text::before { color: #FF0044; transform: translate(-1px, 0); mix-blend-mode: screen; opacity: .8; }
+.glitch-text::after  { color: #00E5FF; transform: translate(1px, 0);  mix-blend-mode: screen; opacity: .8; }
+
+/* ============================================================
+   Sub-Altar (소제단) — sacrifice animations
+   ============================================================ */
+@keyframes sa-ring-sweep {
+  from { --sweep: 0deg; background: conic-gradient(#A53BFF 0deg, rgba(165,59,255,.08) 0deg); }
+  to   { --sweep: 360deg; background: conic-gradient(#A53BFF 360deg, rgba(165,59,255,.08) 360deg); }
+}
+@keyframes sa-ring-sweep-fallback {
+  0%   { background: conic-gradient(#A53BFF   0deg, rgba(165,59,255,.08)   0deg); }
+  25%  { background: conic-gradient(#A53BFF  90deg, rgba(165,59,255,.08)  90deg); }
+  50%  { background: conic-gradient(#A53BFF 180deg, rgba(165,59,255,.08) 180deg); }
+  75%  { background: conic-gradient(#A53BFF 270deg, rgba(165,59,255,.08) 270deg); }
+  100% { background: conic-gradient(#A53BFF 360deg, rgba(165,59,255,.08) 360deg); }
+}
+.sa-charging-ring {
+  animation: sa-ring-sweep-fallback 2s linear infinite;
+}
+@keyframes sa-core-pulse {
+  0%, 100% {
+    box-shadow: 0 0 40px rgba(165,59,255,.7), inset 0 0 30px rgba(255,255,255,.15);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 80px rgba(165,59,255,1), inset 0 0 50px rgba(255,255,255,.3);
+    transform: scale(1.04);
+  }
+}
+.sa-core-pulse { animation: sa-core-pulse 1.3s ease-in-out infinite; }
+@keyframes sa-drop {
+  0%   { transform: translateX(-50%) translateY(-90px); opacity: 0; }
+  15%  { opacity: 1; }
+  70%  { transform: translateX(-50%) translateY(0px); opacity: 1; }
+  85%  { transform: translateX(-50%) translateY(4px); opacity: .2; }
+  100% { transform: translateX(-50%) translateY(4px); opacity: 0; }
+}
+.sa-drop-icon { animation: sa-drop 1.3s cubic-bezier(.55,0,.3,1) infinite; transfosa-origin: center; }
+@keyframes sa-spark-ring {
+  0%   { transform: translate(-50%, -50%) scale(.6); opacity: .8; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+.sa-spark { animation: sa-spark-ring 1.3s ease-out infinite; }
+
+/* ============================================================
+   Sub-Altar (소제단) — ALERT warning animations
+   ============================================================ */
+@keyframes sa-alert-flash {
+  0%, 100% { background: rgba(255,0,4,0); }
+  50%      { background: rgba(255,0,4,.18); }
+}
+.sa-alert-flash {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  animation: sa-alert-flash .9s steps(2, end) infinite;
+}
+@keyframes sa-alert-vignette {
+  0%, 100% { box-shadow: inset 0 0 40px rgba(255,0,4,.35), inset 0 0 120px rgba(255,0,4,.2); }
+  50%      { box-shadow: inset 0 0 90px rgba(255,0,4,.85), inset 0 0 180px rgba(255,0,4,.55); }
+}
+.sa-alert-vignette {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  animation: sa-alert-vignette .9s ease-in-out infinite;
+}
+@keyframes sa-alert-stripes {
+  0%   { background-position: 0 0; }
+  100% { background-position: 40px 0; }
+}
+.sa-alert-stripes {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: .22;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255,0,4,.55) 0 14px,
+    transparent 14px 28px
+  );
+  animation: sa-alert-stripes 1.2s linear infinite;
+}
+@keyframes sa-alert-dot {
+  0%   { transform: scale(1);    background: #FF0004; box-shadow: 0 0 48px rgba(255,0,4,.8),  inset 0 0 30px rgba(0,0,0,.4); opacity: 1;   }
+  24%  { transform: scale(1);    background: #FF0004; box-shadow: 0 0 48px rgba(255,0,4,.8),  inset 0 0 30px rgba(0,0,0,.4); opacity: 1;   }
+  25%  { transform: scale(.92);  background: #2a0000; box-shadow: 0 0 4px  rgba(255,0,4,.1),  inset 0 0 24px rgba(0,0,0,.9); opacity: .15; }
+  49%  { transform: scale(.92);  background: #2a0000; box-shadow: 0 0 4px  rgba(255,0,4,.1),  inset 0 0 24px rgba(0,0,0,.9); opacity: .15; }
+  50%  { transform: scale(1.08); background: #FF3040; box-shadow: 0 0 140px rgba(255,0,4,1),  inset 0 0 36px rgba(0,0,0,.2);  opacity: 1;  }
+  74%  { transform: scale(1.08); background: #FF3040; box-shadow: 0 0 140px rgba(255,0,4,1),  inset 0 0 36px rgba(0,0,0,.2);  opacity: 1;  }
+  75%  { transform: scale(.95);  background: #1a0000; box-shadow: none;                      opacity: .05; }
+  99%  { transform: scale(.95);  background: #1a0000; box-shadow: none;                      opacity: .05; }
+  100% { transform: scale(1);    background: #FF0004; box-shadow: 0 0 48px rgba(255,0,4,.8),  inset 0 0 30px rgba(0,0,0,.4); opacity: 1;   }
+}
+.sa-alert-dot { animation: sa-alert-dot .7s steps(1, end) infinite; }
+@keyframes sa-alert-bang {
+  0%, 100% { transform: translate(0,0)     scale(1);   }
+  20%      { transform: translate(-2px,1px) scale(1.04); }
+  40%      { transform: translate(2px,-1px) scale(.98); }
+  60%      { transform: translate(-1px,2px) scale(1.05); }
+  80%      { transform: translate(1px,-2px) scale(.99); }
+}
+.sa-alert-bang { animation: sa-alert-bang .18s steps(5, end) infinite; }
+@keyframes sa-alert-text {
+  0%, 100% { opacity: 1;   text-shadow: 0 0 12px rgba(255,0,4,.6); }
+  50%      { opacity: .55; text-shadow: 0 0 4px  rgba(255,0,4,.3); }
+}
+.sa-alert-text { animation: sa-alert-text .9s steps(2, end) infinite; }
+@keyframes sa-alert-marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.sa-alert-marquee-inner {
+  display: inline-flex;
+  animation: sa-alert-marquee 8s linear infinite;
+  will-change: transform;
+}
+.sa-alert-marquee-inner > span {
+  padding-right: 2em;
+  flex-shrink: 0;
+}
+@keyframes sa-alert-badge-blink {
+  0%, 49%   { opacity: 1; }
+  50%, 100% { opacity: .15; }
+}
+.sa-alert-badge-dot {
+  animation: sa-alert-badge-blink .5s steps(2, end) infinite;
+}
+@keyframes sa-alert-ts-blink {
+  0%, 70%, 100% { opacity: 1; }
+  75%, 90%      { opacity: .2; }
+}
+.sa-alert-ts {
+  animation: sa-alert-ts-blink 1.1s steps(3, end) infinite;
+}

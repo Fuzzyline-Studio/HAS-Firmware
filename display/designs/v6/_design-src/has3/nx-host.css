@@ -1,0 +1,30 @@
+/* Nextion export host — shared page chrome for device HTMLs.
+   Applied via `<link rel="stylesheet" href="nx-host.css">` from each
+   designs/v2/<device>/*.html. */
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #07070a;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+
+.host-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  align-items: flex-start;
+}
+
+.host-label {
+  font: 500 10px/1 'JetBrains Mono', monospace;
+  color: #848484;
+  letter-spacing: .25em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.slot-outer {
+  display: inline-block;
+}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<base href="../_design-src/has3/">
+<title>Altar · Nextion export host · 800×480</title>
+<link rel="stylesheet" href="colors_and_type.css?v=2">
+<link rel="stylesheet" href="animations.css?v=3">
+<link rel="stylesheet" href="nx-host.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=Major+Mono+Display&display=swap" rel="stylesheet">
+<script>window.__nxReady = false;</script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root" class="host-list"></div>
+
+<script src="Altar.fsm.js"></script>
+<script type="text/babel" data-presets="react" src="NxHost.jsx"></script>
+<script type="text/babel" data-presets="react" src="CyberFrame.jsx"></script>
+<script type="text/babel" data-presets="react" src="Screen.jsx"></script>
+<script type="text/babel" data-presets="react" src="NumSlot.jsx"></script>
+<script type="text/babel" data-presets="react" src="Altar.jsx"></script>
+<script type="text/babel" data-presets="react">
+// Altar (800×480, violet frame).
+// FSM 단일 명세는 Altar.fsm.js.
+// activated 의 score/max 디지트는 data-nx-shared 로 독립 추출되므로
+// maxLives 별로 화면을 나누지 않음 — state × lang 만으로 마운트.
+const fsm = window.AltarFSM;
+function fsmParamValues(p) {
+  if (!p) return [];
+  if (Array.isArray(p.values)) return p.values;
+  if (p.min != null && p.max != null)
+    return Array.from({ length: p.max - p.min + 1 }, (_, i) => p.min + i);
+  return [];
+}
+const ALL_STATES = Object.keys(fsm.states);
+const LANGS = fsmParamValues(fsm.params.lang);
+
+const specs = [];
+LANGS.forEach(lang => {
+  ALL_STATES.forEach(st => {
+    specs.push({
+      name: `02_altar_${st}_${lang}`,
+      content: <Altar state={st} lang={lang} />,
+    });
+  });
+});
+NxHost.mount(specs, { size: "800x480" });
+</script>
+</body></html>
