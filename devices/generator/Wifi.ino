@@ -27,6 +27,8 @@ void DataChanged()
   if(receiveMineOn == false){
     if(gameStateChanged == false && cur.containsKey("battery_pack") && (String)(const char*)my["game_state"] == "activate" && (int)my["battery_pack"] != (int)cur["battery_pack"]){
       unsigned long batteryAnimationStart = millis();
+      if((int)my["battery_pack"] == (int)my["max_battery_pack"])
+        SendCmd("wBatteryFull.en=1"); // 배터리팩 공급 완료 음성 (rfid.ino BatteryPackCharge와 같음)
       BatteryPackSend();
       if((int)my["battery_pack"] == (int)my["max_battery_pack"]){
         unsigned long elapsed = millis() - batteryAnimationStart;
