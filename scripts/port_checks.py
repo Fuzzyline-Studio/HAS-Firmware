@@ -4,7 +4,7 @@
   python3 scripts/port_checks.py altar altar.ino altar_pio.cpp
 
 확인: 옛 OTA 코드와 주소가 없다, 프로필 값으로 WiFi를 연다, OTA 요청을 device_state 변경 분기의 첫 갈래에서
-HandleOtaRequest로 넘긴다, 부팅 표식과 esp_version 보고, 묶음 파일 순서(메인 다음 이름순), secrets.h.example.
+HandleOtaRequest로 넘긴다, loop를 워치독에 등록했으면 OTA 동안 뺀다, 부팅 표식과 esp_version 보고, 묶음 파일 순서(메인 다음 이름순), secrets.h.example.
 git을 쓰지 않는다(빌드 이미지 안에서도 돈다).
 """
 from __future__ import annotations
@@ -22,6 +22,8 @@ STATE_CHANGED = re.compile(r'my\["device_state"\].*!=.*cur\["device_state"\]')
 GITHUB_BRANCH = re.compile(r'==\s*"github"')
 BOOT_MARKER = '"[BOOT] profile=" HAS_PROFILE " fw=" HAS_STR(FIRMWARE_VER) " part=%s slot=%s\\n"'
 EXAMPLE_KEY = '#define HMAC_SECRET "CHANGE_THIS_TO_YOUR_SECRET"'
+WDT_ADD = "esp_task_wdt_add(NULL)"
+WDT_DELETE = "esp_task_wdt_delete(NULL)"
 STATE_WINDOW = 8   # OTA 분기 위로 device_state 변경 조건을 찾는 줄 수 (제단은 로그 몇 줄 뒤에 분기가 시작한다)
 
 
@@ -60,6 +62,8 @@ def collect_problems(device_dir: Path, main_ino: str, bundle: str) -> list[str]:
         problems.append(f"{main_ino}: setup에서 PrintBootMarker();를 부르지 않습니다")
     if '"esp_version"' not in main:
         problems.append(f'{main_ino}: 부팅 때 "esp_version"을 보고하지 않습니다')
+    if WDT_ADD in everything and WDT_DELETE not in files.get("ota.ino", ""):
+        problems.append(f"ota.ino: loop를 워치독에 등록한 장치는 OTA 동안 워치독에서 빼야 합니다 ({WDT_DELETE})")
     if BOOT_MARKER not in files.get("ota.ino", ""):
         problems.append("ota.ino: 부팅 표식 리터럴이 설계 10.7과 다릅니다")
     if f'#define HAS_DEVICE "{device}"' not in everything:

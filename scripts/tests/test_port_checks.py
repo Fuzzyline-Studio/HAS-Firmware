@@ -76,6 +76,14 @@ class PortChecksTest(unittest.TestCase):
         self.assertProblem({"ota.ino": GOOD["ota.ino"].replace(" part=%s", "")}, "부팅 표식")
         self.assertProblem({"x.h": GOOD["x.h"].replace('"x"', '"y"')}, "HAS_DEVICE")
 
+    def test_watchdog_off_during_ota(self):
+        """loop를 워치독에 등록한 장치(제단)는 OTA 다운로드 동안 워치독에서 빼야 한다."""
+        timer = 'void TimerInit() {\n  esp_task_wdt_add(NULL);\n}\n'
+        self.assertProblem({"timer.ino": timer}, "워치독")
+        ota = GOOD["ota.ino"] + 'bool HandleOtaRequest(const char *state) {\n  esp_task_wdt_delete(NULL);\n}\n'
+        problems = problems_with({"timer.ino": timer, "ota.ino": ota})
+        self.assertFalse(any("워치독" in p for p in problems), problems)
+
     def test_bundle_order(self):
         self.assertProblem({"x_pio.cpp": GOOD["x_pio.cpp"].replace('#include "game.ino"\n', "")}, "묶음")
         swapped = GOOD["x_pio.cpp"].replace('"game.ino"\n#include "ota.ino"', '"ota.ino"\n#include "game.ino"')
