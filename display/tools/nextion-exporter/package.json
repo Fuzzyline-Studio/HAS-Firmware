@@ -1,0 +1,26 @@
+{
+  "name": "@has2-nextion/exporter",
+  "version": "0.1.0",
+  "description": "HTML → Nextion JPG/GIF asset exporter for Hide & Seek panels",
+  "type": "module",
+  "scripts": {
+    "build-designs": "node scripts/build-designs.mjs",
+    "export": "node scripts/build-designs.mjs && node scripts/export.mjs",
+    "export:watch": "node scripts/export.mjs --watch",
+    "clean": "rm -rf dist/*"
+  },
+  "dependencies": {
+    "chokidar": "^3.6.0",
+    "fast-glob": "^3.3.2",
+    "pixelmatch": "^6.0.0",
+    "playwright": "^1.47.0",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<base href="../_design-src/has3/">
+<title>Glove (글러브) · Nextion export host · 320×240</title>
+<link rel="stylesheet" href="colors_and_type.css?v=2">
+<link rel="stylesheet" href="animations.css?v=3">
+<link rel="stylesheet" href="nx-host.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=Major+Mono+Display&display=swap" rel="stylesheet">
+<script>window.__nxReady = false;</script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+</head>
+<body>
+<div id="root" class="host-list"></div>
+
+<script src="Glove.fsm.js"></script>
+<script type="text/babel" data-presets="react" src="NxHost.jsx"></script>
+<script type="text/babel" data-presets="react" src="CyberFrame.jsx"></script>
+<script type="text/babel" data-presets="react" src="Screen.jsx"></script>
+<script type="text/babel" data-presets="react" src="NumSlot.jsx"></script>
+<script type="text/babel" data-presets="react" src="Glove.jsx"></script>
+<script type="text/babel" data-presets="react">
+// Glove (320×240, role-based variant frame).
+// FSM 단일 명세는 Glove.fsm.js. 13 상태 × 2 lang = 26 정적 슬롯.
+// number/dynamic 슬롯 없음 — reviveProgress 같은 게이지는 대표값 1장만 캡처.
+const fsm = window.GloveFSM;
+function fsmParamValues(p) {
+  if (!p) return [];
+  if (Array.isArray(p.values)) return p.values;
+  if (p.min != null && p.max != null)
+    return Array.from({ length: p.max - p.min + 1 }, (_, i) => p.min + i);
+  return [];
+}
+const ALL_STATES = Object.keys(fsm.states);
+const LANGS = fsmParamValues(fsm.params.lang);
+
+const specs = [];
+LANGS.forEach(lang => {
+  ALL_STATES.forEach(st => {
+    specs.push({
+      name: `06_glove_${st}_${lang}`,
+      content: <Glove state={st} lang={lang} />,
+    });
+  });
+});
+NxHost.mount(specs, { size: "320x240" });
+</script>
+</body></html>

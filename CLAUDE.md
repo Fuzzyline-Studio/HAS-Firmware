@@ -12,3 +12,10 @@ HAS 매장 장치 펌웨어 모노레포. 구조와 빌드·릴리스는 [README
 - 펌웨어 쪽 핀 정의: `devices/<장치>/library_and_pin.h` (generator·itembox는 `Library_and_pin.h`)
 - `library_and_pin.h`의 핀을 바꾸면 `firmware: current`인 보드의 `pinmap.md`도 고친다. `python3 scripts/check_pinmap.py`로 확인한다.
 - `hardware/`에 자료가 없는 장치는 하드웨어 사실을 추측하지 말고 없다고 말한다.
+
+## 화면·소리
+
+Nextion 화면과 DFPlayer 소리는 `display/<장치>/`에 있다. 작업 규칙은 [display/CLAUDE.md](display/CLAUDE.md).
+
+- 펌웨어가 보내는 화면 명령: `display/<장치>/contract.md`. 바꾸면 `python3 scripts/check_display_contract.py`.
+- 어느 매장에 어느 화면·소리: [display/deployment.md](display/deployment.md)

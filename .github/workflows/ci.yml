@@ -26,6 +26,8 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -v
       - name: 하드웨어 핀맵 검사
         run: python3 scripts/check_pinmap.py
+      - name: 디스플레이 명령 검사
+        run: python3 scripts/check_display_contract.py
       - name: 빌드 이미지 확인
         id: image
         run: python3 scripts/docker_build.py --check-image >> "$GITHUB_OUTPUT"

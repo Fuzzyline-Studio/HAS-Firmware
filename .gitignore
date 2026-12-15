@@ -5,3 +5,10 @@ __pycache__/
 *.pyc
 .DS_Store
 devices/*/secrets.h
+
+# 디스플레이 exporter (display/)
+display/**/node_modules/
+display/exports/
+display/tools/nextion-exporter/.nx-tmp/
+display/assets/fonts/sources/
+display/**/*.log

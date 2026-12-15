@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base href="/design/v6/_design-src/has3/">
+<title>Nextion Playground</title>
+<link rel="stylesheet" href="colors_and_type.css?v=2">
+<link rel="stylesheet" href="animations.css?v=3">
+<link rel="stylesheet" href="nx-host.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=Major+Mono+Display&display=swap" rel="stylesheet">
+<!-- CodeMirror 5 — JSX 편집기 -->
+<link rel="stylesheet" href="https://unpkg.com/codemirror@5.65.16/lib/codemirror.css">
+<link rel="stylesheet" href="https://unpkg.com/codemirror@5.65.16/theme/material-darker.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0a0a0a;color:#ddd;font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+  .app{display:grid;grid-template-columns:300px 1fr 300px;grid-template-rows:48px 1fr;height:100vh}
+  header{grid-column:1/-1;background:#0c0c0c;border-bottom:1px solid #1f1f1f;display:flex;align-items:center;gap:16px;padding:0 16px}
+  header h1{font-size:13px;letter-spacing:.18em;color:#fff;font-weight:700}
+  header .pill{padding:4px 10px;border:1px solid #2a2a2a;border-radius:999px;background:#111;color:#bbb;font-size:11px}
+  header select,header button,header input{background:#161616;color:#ddd;border:1px solid #2a2a2a;border-radius:4px;padding:4px 8px;font:inherit}
+  header button{cursor:pointer}
+  header button:hover{border-color:#444;color:#fff}
+  header button.on{background:#1c2a16;border-color:#3a6a25;color:#9bff66}
+  header .grow{flex:1}
+  aside{background:#0c0c0c;overflow:auto}
+  aside.left{border-right:1px solid #1f1f1f;padding:14px}
+  aside.right{border-left:1px solid #1f1f1f;padding:14px}
+  aside h2{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#666;font-weight:700;margin:14px 0 8px}
+  aside h2:first-child{margin-top:0}
+  .state-now{background:#111;border:1px solid #2a2a2a;border-radius:6px;padding:10px}
+  .state-now .label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#666}
+  .state-now .name{font-size:16px;font-weight:700;color:#fff;margin-top:4px;font-family:'JetBrains Mono',monospace}
+  .events{display:flex;flex-direction:column;gap:6px}
+  .events button{background:#141414;border:1px solid #2a2a2a;border-radius:5px;padding:8px 10px;color:#ddd;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;font:11px/1.3 'JetBrains Mono',monospace;transition:.1s}
+  .events button:hover{border-color:#5a5a5a;background:#1a1a1a;color:#fff}
+  .events button .ev{flex:1;color:#9bff66;font-weight:700}
+  .events button .arrow{color:#444}
+  .events button .target{color:#bbb}
+  .events .empty{color:#444;font-style:italic;padding:6px 0;font-size:11px}
+  .state-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto;border:1px solid #1a1a1a;border-radius:5px;padding:4px}
+  .state-list button{background:transparent;border:0;color:#888;text-align:left;padding:5px 8px;border-radius:3px;cursor:pointer;font:11px/1.2 'JetBrains Mono',monospace}
+  .state-list button:hover{background:#181818;color:#fff}
+  .state-list button.active{background:#1d2a16;color:#9bff66}
+  .prop{margin-bottom:12px}
+  .prop label{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:#888;margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+  .prop label .v{color:#9bff66;font-weight:700}
+  .prop input[type=range]{width:100%;accent-color:#9bff66}
+  .prop input[type=number],.prop input[type=text]{width:100%;background:#111;border:1px solid #2a2a2a;border-radius:4px;color:#fff;padding:5px 8px;font:12px 'JetBrains Mono',monospace}
+  .prop .seg{display:flex;gap:0;border:1px solid #2a2a2a;border-radius:4px;overflow:hidden}
+  .prop .seg button{flex:1;background:#111;border:0;border-right:1px solid #2a2a2a;color:#888;padding:6px;cursor:pointer;font:11px 'JetBrains Mono',monospace}
+  .prop .seg button:last-child{border-right:0}
+  .prop .seg button.on{background:#1d2a16;color:#9bff66}
+  .stage{display:flex;align-items:center;justify-content:center;background:#0a0a0a;background-image:radial-gradient(circle at 50% 50%, #181818 0%, #050505 70%);position:relative;overflow:auto}
+  .stage-inner{position:relative}
+  .stage iframe{display:none}
+  .stage-mount{position:relative}
+  .stage-info{position:absolute;left:14px;top:14px;color:#666;font:11px/1.4 'JetBrains Mono',monospace;background:#000a;padding:6px 10px;border-radius:4px;border:1px solid #1f1f1f;backdrop-filter:blur(4px)}
+  .stage-zoom{position:absolute;right:14px;top:14px;display:flex;gap:4px}
+  .stage-zoom button{width:28px;height:28px;border-radius:4px;background:#111;border:1px solid #2a2a2a;color:#bbb;cursor:pointer;font:14px monospace}
+  .stage-zoom button:hover{color:#fff;border-color:#444}
+  .stage-zoom .label{padding:0 8px;display:flex;align-items:center;color:#888;font:11px 'JetBrains Mono',monospace}
+  .legend{position:absolute;left:14px;bottom:14px;display:flex;gap:10px;background:#000a;padding:6px 10px;border-radius:4px;border:1px solid #1f1f1f;font:10px/1 'JetBrains Mono',monospace;backdrop-filter:blur(4px)}
+  .legend span{display:flex;align-items:center;gap:4px;color:#bbb}
+  .legend .dot{width:8px;height:8px;border-radius:1px}
+  .err{color:#ff6060;padding:24px;font-family:'JetBrains Mono',monospace;white-space:pre-wrap}
+  .empty-msg{color:#444;text-align:center;padding:48px}
+  .interface-note{color:#555;font-size:10.5px;line-height:1.6;background:#0f0f0f;padding:8px 10px;border-radius:4px;border:1px solid #1a1a1a;font-family:'JetBrains Mono',monospace;white-space:pre-wrap}
+
+  /* 선택 / 핸들 / HUD */
+  .stage-mount [data-nx-export]{cursor:pointer}
+  .stage-mount [data-nx-export].nx-hover{outline:1px solid #4af}
+  .stage-mount [data-nx-export].nx-selected{outline:2px solid #ff7;box-shadow:0 0 0 2px rgba(255,255,128,.15)}
+  #__nx_select_root__{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483646}
+  #__nx_select_root__ .nx-handle{position:absolute;width:10px;height:10px;background:#ff0;border:1px solid #000;pointer-events:auto;cursor:nwse-resize;z-index:2147483647}
+  #__nx_select_root__ .nx-handle.h-n,#__nx_select_root__ .nx-handle.h-s{cursor:ns-resize}
+  #__nx_select_root__ .nx-handle.h-e,#__nx_select_root__ .nx-handle.h-w{cursor:ew-resize}
+  #__nx_select_root__ .nx-handle.h-ne,#__nx_select_root__ .nx-handle.h-sw{cursor:nesw-resize}
+  #__nx_select_root__ .nx-handle.h-nw,#__nx_select_root__ .nx-handle.h-se{cursor:nwse-resize}
+  #__nx_select_root__ .nx-move-target{position:absolute;background:transparent;border:2px solid #ff0;pointer-events:auto;cursor:move;box-sizing:border-box}
+  #__nx_select_root__ .nx-move-target.locked{border-color:#888;cursor:not-allowed}
+  #__nx_select_root__ .nx-move-target.shared{border-color:#ff8040;border-style:dashed}
+  #__nx_select_root__ .nx-handle.shared{background:#ff8040}
+  .stage-hud{position:absolute;background:#000d;color:#fff;padding:6px 10px;border-radius:4px;border:1px solid #333;font:11px/1.4 'JetBrains Mono',monospace;pointer-events:none;z-index:2147483647;backdrop-filter:blur(4px);white-space:nowrap}
+  .stage-hud .lock{color:#ff8040}
+  .stage-hud .delta{color:#9bff66}
+  .stage-hud .target{color:#ffd060}
+  /* Grid overlay */
+  #__nx_grid__{position:absolute;left:0;top:0;pointer-events:none;z-index:2147483645;opacity:.5}
+
+  /* Selection inspector (right panel) */
+  .insp{background:#101012;border:1px solid #1f1f1f;border-radius:6px;padding:10px;font-family:'JetBrains Mono',monospace}
+  .insp .row{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;line-height:1.6}
+  .insp .row .k{color:#666;letter-spacing:.05em}
+  .insp .row .v{color:#fff;text-align:right}
+  .insp .row .v.warn{color:#ff8040}
+  .insp .row .v.lock{color:#888}
+  .insp .actions{display:flex;gap:6px;margin-top:8px}
+  .insp .actions button{flex:1;background:#161616;color:#ddd;border:1px solid #2a2a2a;border-radius:4px;padding:5px 8px;font:10px 'JetBrains Mono',monospace;cursor:pointer;letter-spacing:.05em}
+  .insp .actions button:hover{border-color:#444;color:#fff}
+  .insp .actions button.primary{background:#1a1f2a;border-color:#3a4a6a;color:#9bcfff}
+  .insp .placeholder{color:#444;font-size:11px;font-style:italic;text-align:center;padding:14px 6px}
+  .insp .extract{margin-top:10px;padding-top:8px;border-top:1px solid #1f1f1f}
+  .insp .extract .head{font-size:10px;letter-spacing:.18em;color:#888;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}
+  .insp .extract .head .badge{background:#1d2a16;color:#9bff66;padding:1px 5px;border-radius:3px;font-size:9px;letter-spacing:.1em}
+  .insp .extract .erow{display:grid;grid-template-columns:1fr 96px;gap:6px;align-items:center;margin-bottom:4px}
+  .insp .extract .erow label{color:#888;font-size:10.5px;letter-spacing:.02em;font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .insp .extract .erow input{background:#0c0c0c;border:1px solid #2a2a2a;border-radius:3px;color:#fff;padding:3px 6px;font:11px 'JetBrains Mono',monospace;width:100%;text-align:right}
+  .insp .extract .erow input:focus{outline:none;border-color:#3a6a25;background:#101a0c}
+  .insp .extract .erow input.expr{color:#888;background:#181208;border-color:#3a2a16;cursor:not-allowed}
+  .insp .extract .erow input::placeholder{color:#444;font-style:italic}
+  .insp .extract .hint{color:#555;font-size:10px;font-style:italic;margin-top:4px;font-family:'JetBrains Mono',monospace}
+
+  /* FSM 편집 affordances */
+  .events button{position:relative}
+  .events button .actions{display:none;gap:2px;margin-left:auto}
+  .events button:hover .actions{display:inline-flex}
+  .events button .actions span{display:inline-block;width:18px;height:18px;line-height:16px;text-align:center;border:1px solid #444;border-radius:3px;color:#888;font-size:11px;cursor:pointer;background:#0d0d0d}
+  .events button .actions span:hover{color:#fff;border-color:#888;background:#1a1a1a}
+  .events button .actions .ed:hover{color:#9bcfff;border-color:#3a4a6a}
+  .events button .actions .del:hover{color:#ff8080;border-color:#6a3a3a}
+  .state-list .state-row{display:flex;align-items:center;gap:2px}
+  .state-list .state-row .state-jump{flex:1;background:transparent;border:0;color:#888;text-align:left;padding:5px 8px;border-radius:3px;cursor:pointer;font:11px/1.2 'JetBrains Mono',monospace}
+  .state-list .state-row .state-jump:hover{background:#181818;color:#fff}
+  .state-list .state-row .state-jump.active{background:#1d2a16;color:#9bff66}
+  .state-list .state-row .state-actions{display:none;gap:2px;padding-right:4px}
+  .state-list .state-row:hover .state-actions{display:inline-flex}
+  .state-list .state-row .state-actions span{display:inline-block;width:18px;height:18px;line-height:16px;text-align:center;border:1px solid #444;border-radius:3px;color:#888;font-size:11px;cursor:pointer;background:#0d0d0d}
+  .state-list .state-row .state-actions span.initial{color:#ffd060;border-color:#6a5025;background:#2a2010}
+  .state-list .state-row .state-actions span:hover{color:#fff;border-color:#888;background:#1a1a1a}
+  .state-list .state-row .state-actions .ed:hover{color:#9bcfff;border-color:#3a4a6a}
+  .state-list .state-row .state-actions .del:hover{color:#ff8080;border-color:#6a3a3a}
+  .state-list .state-row .state-actions .star:hover{color:#ffe080}
+
+  .fsm-form{display:flex;flex-direction:column;gap:6px;background:#0e0e0e;border:1px solid #2a2a2a;border-radius:5px;padding:8px;margin:4px 0;font-family:'JetBrains Mono',monospace}
+  .fsm-form input,.fsm-form select{background:#161616;color:#ddd;border:1px solid #2a2a2a;border-radius:3px;padding:4px 6px;font:11px 'JetBrains Mono',monospace}
+  .fsm-form .row2{display:flex;gap:4px}
+  .fsm-form .row2 input,.fsm-form .row2 select{flex:1;min-width:0}
+  .fsm-form .actions{display:flex;gap:4px;justify-content:flex-end}
+  .fsm-form .actions button{background:#161616;color:#ddd;border:1px solid #2a2a2a;border-radius:3px;padding:3px 10px;font:10px 'JetBrains Mono',monospace;cursor:pointer}
+  .fsm-form .actions button.primary{background:#1c2a16;border-color:#3a6a25;color:#9bff66}
+  .fsm-form .actions button:hover{border-color:#666;color:#fff}
+  .fsm-form .actions button.primary:hover{background:#26391d}
+
+  aside.left h2 .h2-add{margin-left:6px;background:#161616;border:1px solid #2a2a2a;border-radius:3px;color:#888;width:18px;height:18px;line-height:14px;text-align:center;cursor:pointer;font-size:13px;padding:0;display:inline-block}
+  aside.left h2 .h2-add:hover{color:#9bff66;border-color:#3a6a25;background:#1d2a16}
+  .state-now .initial-pill{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:8px;background:#2a2010;color:#ffc060;font-size:10px;letter-spacing:.1em;border:1px solid #6a5025}
+  .events button.is-current{background:#161f12;border-color:#2a5018}
+
+  /* Header pending */
+  header button.pending{background:#3a2a16;border-color:#6a4525;color:#ffc060}
+  header button.pending:hover{background:#4a3520;color:#ffe080}
+  header button.discard{background:#2a1616;border-color:#6a3a3a;color:#ff8080}
+  header button.discard:hover{background:#3a1c1c}
+
+  /* 편집기 모달 */
+  .editor-overlay{position:fixed;inset:0;background:#000c;backdrop-filter:blur(6px);z-index:9999;display:none;flex-direction:column}
+  .editor-overlay.on{display:flex}
+  .editor-bar{height:48px;background:#0c0c0c;border-bottom:1px solid #1f1f1f;display:flex;align-items:center;gap:12px;padding:0 16px;flex-shrink:0}
+  .editor-bar h2{font-size:13px;letter-spacing:.18em;color:#fff;font-weight:700}
+  .editor-bar select{background:#161616;color:#ddd;border:1px solid #2a2a2a;border-radius:4px;padding:5px 10px;font:12px 'JetBrains Mono',monospace;min-width:340px}
+  .editor-bar button{background:#161616;color:#ddd;border:1px solid #2a2a2a;border-radius:4px;padding:5px 12px;font:inherit;cursor:pointer}
+  .editor-bar button:hover{border-color:#444;color:#fff}
+  .editor-bar button.primary{background:#1c2a16;border-color:#3a6a25;color:#9bff66}
+  .editor-bar button.primary:hover{background:#26391d;color:#bfffa0}
+  .editor-bar button:disabled{opacity:.4;cursor:not-allowed}
+  .editor-bar .grow{flex:1}
+  .editor-bar .status{color:#666;font:11px 'JetBrains Mono',monospace}
+  .editor-bar .status.dirty{color:#ffa040}
+  .editor-bar .status.saving{color:#40c0ff}
+  .editor-bar .status.saved{color:#9bff66}
+  .editor-bar .status.error{color:#ff6060}
+  .editor-body{flex:1;display:flex;min-height:0}
+  .editor-body .CodeMirror{flex:1;height:100%;font:13px/1.5 'JetBrains Mono',monospace}
+  .editor-help{position:absolute;bottom:14px;right:14px;color:#555;font:10px/1.5 'JetBrains Mono',monospace;background:#000c;padding:6px 10px;border-radius:4px;border:1px solid #1f1f1f}
+  .editor-help kbd{background:#222;border:1px solid #333;border-radius:3px;padding:0 4px;color:#bbb}
+
+  /* Number frames modal */
+  .nf-overlay{position:fixed;inset:0;background:#000d;backdrop-filter:blur(6px);z-index:10000;display:none;flex-direction:column}
+  .nf-overlay.on{display:flex}
+  .nf-bar{height:48px;background:#0c0c0c;border-bottom:1px solid #1f1f1f;display:flex;align-items:center;gap:12px;padding:0 16px;flex-shrink:0}
+  .nf-bar h2{font-size:12px;letter-spacing:.15em;color:#fff;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:480px}
+  .nf-bar .meta{color:#888;font:11px 'JetBrains Mono',monospace;white-space:nowrap}
+  .nf-bar .grow{flex:1}
+  .nf-bar button{background:#161616;color:#ddd;border:1px solid #2a2a2a;border-radius:4px;padding:5px 12px;font:inherit;cursor:pointer}
+  .nf-bar button:hover{border-color:#444;color:#fff}
+  .nf-body{flex:1;overflow:auto;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+  .nf-frame{display:flex;flex-direction:column;align-items:center;cursor:zoom-in;border:1px solid #1f1f1f;border-radius:4px;overflow:hidden;background:#0c0c0c;transition:border-color .1s}
+  .nf-frame:hover{border-color:#5a2a6a}
+  .nf-frame img{display:block;max-width:160px;max-height:120px;object-fit:contain;background:#111;min-width:60px;min-height:40px}
+  .nf-frame .val{font:10px/1.8 'JetBrains Mono',monospace;color:#ff4080;padding:2px 8px;text-align:center;background:#0a0a0a;width:100%}
+  .nf-empty{color:#444;text-align:center;padding:64px 24px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8}
+  /* Lightbox */
+  .nf-lb{position:fixed;inset:0;background:#000f;z-index:10001;display:none;align-items:center;justify-content:center;cursor:zoom-out;flex-direction:column;gap:12px}
+  .nf-lb.on{display:flex}
+  .nf-lb img{max-width:90vw;max-height:80vh;object-fit:contain;box-shadow:0 0 80px #000;border:1px solid #333}
+  .nf-lb .val{color:#ff4080;font:13px 'JetBrains Mono',monospace;background:#000c;padding:6px 16px;border-radius:4px;border:1px solid #3a1a2a;letter-spacing:.1em}
+</style>
+</head>
+<body>
+<script>window.__nxReady = false;</script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+
+<!-- 모든 디바이스 FSM 로드 (window.<Device>FSM 으로 노출) -->
+<script src="Altar.fsm.js"></script>
+<script src="Generator.fsm.js"></script>
+<script src="ItemBox.fsm.js"></script>
+<script src="SubAltar.fsm.js"></script>
+<script src="Glove.fsm.js"></script>
+
+<!-- Babel plugin — 모든 JSXOpeningElement 에 data-gui-id="<file>:<line>:<col>" 자동 주입.
+     이를 통해 태깅 안 된 임의 JSX 요소도 GUI 편집 대상으로 매칭 가능. -->
+<script>
+Babel.registerPlugin('gui-id-attr', function ({ types: t }) {
+  return {
+    visitor: {
+      JSXOpeningElement(path, state) {
+        const loc = path.node.loc;
+        if (!loc) return;
+        const attrs = path.node.attributes;
+        if (attrs.some(a => a.type === 'JSXAttribute' && a.name && a.name.name === 'data-gui-id')) return;
+        const id = (state.filename || '?') + ':' + loc.start.line + ':' + loc.start.column;
+        attrs.push(t.jsxAttribute(t.jsxIdentifier('data-gui-id'), t.stringLiteral(id)));
+      }
+    }
+  };
+});
+
+// Manual JSX loader — fetch + transform with explicit filename + indirect eval (global scope).
+window.__NX_FILES__ = ['NxHost.jsx', 'CyberFrame.jsx', 'Screen.jsx', 'NumSlot.jsx',
+                      'Altar.jsx', 'Generator.jsx', 'ItemBox.jsx', 'SubAltar.jsx',
+                      'Glove.jsx'];
+window.__NX_LOAD_DONE__ = false;
+(async function loadAllJsx() {
+  for (const f of window.__NX_FILES__) {
+    try {
+      const r = await fetch(f);
+      if (!r.ok) throw new Error('http ' + r.status);
+      const code = await r.text();
+      const url = new URL(f, document.baseURI).pathname;
+      const result = Babel.transform(code, {
+        presets: ['react'],
+        plugins: ['gui-id-attr'],
+        filename: url,
+      });
+      // 전역 스코프 평가 — function declarations 가 window 에 노출됨
+      (0, eval)(result.code);
+    } catch (e) {
+      console.error('JSX load failed:', f, e);
+    }
+  }
+  window.__NX_LOAD_DONE__ = true;
+})();
+</script>
+
+<div class="app">
+  <header>
+    <h1>NEXTION PLAYGROUND</h1>
+    <select id="device-select"></select>
+    <span class="pill" id="canvas-pill">—</span>
+    <div class="grow"></div>
+    <button id="overlay-btn" class="on" title="태그 오버레이 토글 (단축키 O)">TAGS</button>
+    <button id="labels-btn" class="on" title="라벨 토글 (단축키 L)">LABELS</button>
+    <button id="grid-btn" title="픽셀 그리드 토글 (단축키 G)">GRID</button>
+    <button id="reset-btn" title="초기 상태로">RESET</button>
+    <button id="edit-btn" title="JSX/FSM/CSS 소스 편집 (단축키 E)">EDIT</button>
+    <button id="apply-btn" class="pending" title="GUI 변경 사항을 JSX 소스에 반영" style="display:none">★ APPLY</button>
+    <button id="discard-btn" class="discard" title="GUI 변경 사항 모두 취소" style="display:none">DISCARD</button>
+    <a href="/" style="color:#666;text-decoration:none;font-size:11px;letter-spacing:.15em">← INSPECTOR</a>
+  </header>
+
+  <aside class="left" id="left-panel">
+    <h2>현재 상태</h2>
+    <div class="state-now">
+      <div class="label">STATE</div>
+      <div class="name" id="cur-state">—</div>
+      <div id="initial-pill"></div>
+    </div>
+
+    <h2>가능한 이벤트 <button class="h2-add" id="add-trans-btn" title="트랜지션 추가">+</button></h2>
+    <div class="events" id="events"></div>
+    <div class="fsm-form" id="add-trans-form" style="display:none">
+      <input id="new-trans-event" placeholder="EVENT_NAME" autocomplete="off">
+      <div class="row2">
+        <select id="new-trans-target"></select>
+      </div>
+      <div class="actions">
+        <button id="cancel-add-trans">취소</button>
+        <button id="confirm-add-trans" class="primary">ADD</button>
+      </div>
+    </div>
+
+    <h2>상태 목록 <button class="h2-add" id="add-state-btn" title="새 state 추가">+</button></h2>
+    <div class="state-list" id="state-list"></div>
+    <div class="fsm-form" id="add-state-form" style="display:none">
+      <input id="new-state-name" placeholder="state-name (영숫자/하이픈)" autocomplete="off">
+      <div class="actions">
+        <button id="cancel-add-state">취소</button>
+        <button id="confirm-add-state" class="primary">ADD</button>
+      </div>
+    </div>
+
+    <h2>인터페이스</h2>
+    <div class="interface-note" id="iface-note">—</div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="stage-info" id="stage-info">—</div>
+    <div class="stage-zoom">
+      <button id="zoom-out">−</button>
+      <div class="label" id="zoom-label">100%</div>
+      <button id="zoom-in">+</button>
+      <button id="zoom-fit" title="화면에 맞추기">⤢</button>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#ff4080"></i>number</span>
+      <span><i class="dot" style="background:#40c0ff"></i>anim</span>
+      <span><i class="dot" style="background:#ffa040"></i>gif</span>
+      <span><i class="dot" style="background:#40ff40"></i>jpg</span>
+      <span><i class="dot" style="background:#c040ff"></i>button</span>
+    </div>
+    <div class="stage-inner" id="stage-inner">
+      <div id="stage-mount" class="stage-mount"></div>
+    </div>
+  </main>
+
+  <aside class="right" id="right-panel">
+    <h2>선택 요소</h2>
+    <div class="insp" id="inspector">
+      <div class="placeholder">캔버스에서 요소를 클릭해 선택</div>
+    </div>
+
+    <h2>언어</h2>
+    <div class="prop">
+      <div class="seg" id="lang-seg"></div>
+    </div>
+
+    <h2>파라미터</h2>
+    <div id="props"></div>
+
+    <h2>이 상태의 동적 슬롯</h2>
+    <div class="interface-note" id="dynamic-note">—</div>
+  </aside>
+</div>
+
+<!-- 편집기 모달 -->
+<div class="editor-overlay" id="editor-overlay">
+  <div class="editor-bar">
+    <h2>SOURCE EDITOR</h2>
+    <select id="editor-file"></select>
+    <span class="status" id="editor-status">—</span>
+    <div class="grow"></div>
+    <button id="editor-revert" title="저장 안 한 변경 되돌리기">REVERT</button>
+    <button id="editor-save" class="primary" title="저장 + 페이지 리로드 (Ctrl+S)">SAVE</button>
+    <button id="editor-close" title="닫기 (ESC)">CLOSE</button>
+  </div>
+  <div class="editor-body">
+    <textarea id="editor-textarea"></textarea>
+  </div>
+  <div class="editor-help">
+    <kbd>Ctrl</kbd>+<kbd>S</kbd> 저장 · <kbd>Esc</kbd> 닫기 · 저장 시 페이지 리로드 (state 유지)
+  </div>
+</div>
+
+<!-- Number frames modal -->
+<div class="nf-overlay" id="nf-overlay">
+  <div class="nf-bar">
+    <h2 id="nf-title">NUMBER FRAMES</h2>
+    <span class="meta" id="nf-meta"></span>
+    <div class="grow"></div>
+    <button id="nf-close">CLOSE</button>
+  </div>
+  <div class="nf-body" id="nf-body"></div>
+</div>
+<!-- Lightbox -->
+<div class="nf-lb" id="nf-lb">
+  <img id="nf-lb-img" src="" alt="">
+  <div class="val" id="nf-lb-val"></div>
+</div>
+
+<!-- CodeMirror 5 + JSX/CSS/HTML 모드 -->
+<script src="https://unpkg.com/codemirror@5.65.16/lib/codemirror.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.16/mode/javascript/javascript.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.16/mode/xml/xml.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.16/mode/jsx/jsx.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.16/mode/css/css.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.16/mode/htmlmixed/htmlmixed.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.16/addon/edit/matchbrackets.js"></script>
+<script src="https://unpkg.com/codemirror@5.65.16/addon/edit/closebrackets.js"></script>
+
+<script>
+'use strict';
+
+// 디바이스별 schema — FSM(전이/언어/maxLives) 외에 컴포넌트가 받는 추가 props 정의.
+// 컴포넌트 함수 시그니처에서 직접 introspect 불가능해 명시적으로 적는다.
+const DEVICES = {
+  altar: {
+    label: 'Altar (제단)',
+    fsmGlobal: 'AltarFSM',
+    componentGlobal: 'Altar',
+    canvas: { w: 800, h: 480 },
+    extraProps: [
+      { key: 'hunterScore', label: 'hunterScore (활성화 카운터)', type: 'range', min: 0, maxRef: 'maxLives', default: 3 },
+    ],
+  },
+  generator: {
+    label: 'Generator (전원공급장치)',
+    fsmGlobal: 'GeneratorFSM',
+    componentGlobal: 'Generator',
+    canvas: { w: 800, h: 480 },
+    extraProps: [
+      { key: 'batteries', label: 'batteries (충전 슬롯)', type: 'range', min: 0, max: 4, default: 3 },
+      { key: 'starterGauge', label: 'starterGauge (%)', type: 'range', min: 0, max: 100, default: 65 },
+      { key: 'fixedCount', label: 'fixedCount (수리 완료)', type: 'range', min: 0, max: 5, default: 2 },
+      { key: 'id', label: 'id', type: 'text', default: 'G01' },
+    ],
+  },
+  itembox: {
+    label: 'ItemBox (아이템박스)',
+    fsmGlobal: 'ItemBoxFSM',
+    componentGlobal: 'ItemBox',
+    canvas: { w: 800, h: 480 },
+    extraProps: [
+      { key: 'puzzleProgress', label: 'puzzleProgress', type: 'range', min: 0, max: 4, default: 2 },
+      { key: 'batteryCount', label: 'batteryCount (open)', type: 'range', min: 1, max: 4, default: 1 },
+      { key: 'lifeChips', label: 'lifeChips', type: 'range', min: 0, max: 30, default: 7 },
+      { key: 'id', label: 'id', type: 'text', default: 'I01' },
+    ],
+  },
+  'subaltar': {
+    label: 'SubAltar (소제단)',
+    fsmGlobal: 'SubAltarFSM',
+    componentGlobal: 'SubAltar',
+    canvas: { w: 480, h: 800 },
+    extraProps: [
+      { key: 'sacrificed', label: 'sacrificed', type: 'range', min: 0, maxRef: 'maxLives', default: 7 },
+      { key: 'livesHeld', label: 'livesHeld', type: 'range', min: 0, max: 9, default: 2 },
+    ],
+  },
+  glove: {
+    label: 'Glove (글러브)',
+    fsmGlobal: 'GloveFSM',
+    componentGlobal: 'Glove',
+    canvas: { w: 320, h: 240 },
+    extraProps: [
+      { key: 'reviveProgress', label: 'reviveProgress (%, ghost)', type: 'range', min: 0, max: 100, default: 52 },
+      { key: 'batteryCount', label: 'batteryCount (소지 배터리 0~4)', type: 'range', min: 0, max: 4, default: 4 },
+      { key: 'level', label: 'level (결과 화면 레벨)', type: 'range', min: 0, max: 99, default: 7 },
+      { key: 'livesTaken', label: 'livesTaken (술래: 빼앗은 생명 0~30)', type: 'range', min: 0, max: 30, default: 6 },
+      { key: 'livesLost', label: 'livesLost (생존자: 빼앗긴 생명 0~30)', type: 'range', min: 0, max: 30, default: 2 },
+      { key: 'batteriesGained', label: 'batteriesGained (생존자: 얻은 배터리 0~20)', type: 'range', min: 0, max: 20, default: 4 },
+      { key: 'id', label: 'id', type: 'text', default: 'GL01' },
+    ],
+  },
+};
+
+const STORE_KEY = 'nx-playground-state-v1';
+const TAG_COLORS = {
+  number: '#ff4080', anim: '#40c0ff', gif: '#ffa040',
+  jpg: '#40ff40', font: '#4080ff', button: '#c040ff',
+};
+
+// 태그 type 별 편집 가능한 추출 파라미터 정의.
+// attr: JSX 의 data-nx-* 속성명, dataKey: HTMLElement.dataset 의 camelCase 키.
+// inputType: 'number' | 'text' | 'string-number' (숫자지만 px/%/공백구분 허용).
+const EXTRACT_PARAMS = {
+  number: [
+    { attr: 'data-nx-number-min', dataKey: 'nxNumberMin', inputType: 'number', placeholder: '0' },
+    { attr: 'data-nx-number-max', dataKey: 'nxNumberMax', inputType: 'number', placeholder: '999' },
+    { attr: 'data-nx-number-step', dataKey: 'nxNumberStep', inputType: 'number', min: 1, placeholder: '1' },
+    { attr: 'data-nx-number-pad', dataKey: 'nxNumberPad', inputType: 'number', min: 0, placeholder: 'auto' },
+    { attr: 'data-nx-neon-pad', dataKey: 'nxNeonPad', inputType: 'text', placeholder: 'N or "T R B L"' },
+    { attr: 'data-nx-quality', dataKey: 'nxQuality', inputType: 'number', min: 1, max: 100, placeholder: '92' },
+  ],
+  anim: [
+    { attr: 'data-nx-duration', dataKey: 'nxDuration', inputType: 'number', min: 100, placeholder: '2000 (ms)' },
+    { attr: 'data-nx-fps', dataKey: 'nxFps', inputType: 'number', min: 1, max: 60, placeholder: '12' },
+    { attr: 'data-nx-frames', dataKey: 'nxFrames', inputType: 'number', min: 2, placeholder: 'duration*fps' },
+    { attr: 'data-nx-loop', dataKey: 'nxLoop', inputType: 'text', placeholder: 'infinite | <N>' },
+    { attr: 'data-nx-quality', dataKey: 'nxQuality', inputType: 'number', min: 1, max: 100, placeholder: '92' },
+  ],
+  gif: [
+    { attr: 'data-nx-duration', dataKey: 'nxDuration', inputType: 'number', min: 100, placeholder: '2000 (ms)' },
+    { attr: 'data-nx-fps', dataKey: 'nxFps', inputType: 'number', min: 1, max: 60, placeholder: '24' },
+    { attr: 'data-nx-loop', dataKey: 'nxLoop', inputType: 'text', placeholder: 'infinite | <N>' },
+  ],
+  button: [
+    { attr: 'data-nx-states', dataKey: 'nxStates', inputType: 'text', placeholder: 'normal,pressed' },
+    { attr: 'data-nx-quality', dataKey: 'nxQuality', inputType: 'number', min: 1, max: 100, placeholder: '92' },
+  ],
+  font: [
+    { attr: 'data-nx-chars', dataKey: 'nxChars', inputType: 'text', placeholder: 'auto from textContent' },
+  ],
+  jpg: [
+    { attr: 'data-nx-quality', dataKey: 'nxQuality', inputType: 'number', min: 1, max: 100, placeholder: '92' },
+    { attr: 'data-nx-size', dataKey: 'nxSize', inputType: 'text', placeholder: 'WxH (rendered)' },
+  ],
+};
+
+let store = {
+  device: 'altar',
+  zoom: 1,
+  overlay: true,
+  labels: true,
+  perDevice: {}, // device -> { state, lang, props: {...} }
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if (saved && typeof saved === 'object') store = { ...store, ...saved };
+} catch {}
+
+const persist = () => {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch {}
+};
+
+function getFsm(device) { return window[DEVICES[device].fsmGlobal]; }
+function getComponent(device) { return window[DEVICES[device].componentGlobal]; }
+
+function initialDeviceState(device) {
+  const fsm = getFsm(device);
+  const langs = fsm.params?.lang?.values || ['ko'];
+  const initial = {
+    state: fsm.initial,
+    lang: langs[0],
+    props: {},
+  };
+  // maxLives 가 params 에 있으면 디폴트로 max 잡음 (혹은 10)
+  if (fsm.params?.maxLives) {
+    const m = fsm.params.maxLives;
+    initial.props.maxLives = Math.min(10, m.max || 10);
+  }
+  for (const ep of DEVICES[device].extraProps) {
+    initial.props[ep.key] = ep.default;
+  }
+  return initial;
+}
+
+function ensureDeviceState(device) {
+  if (!store.perDevice[device]) {
+    store.perDevice[device] = initialDeviceState(device);
+  }
+  return store.perDevice[device];
+}
+
+// ---------------- DOM helpers ----------------
+const $ = id => document.getElementById(id);
+
+function renderDeviceSelect() {
+  const sel = $('device-select');
+  sel.innerHTML = '';
+  for (const [k, v] of Object.entries(DEVICES)) {
+    const opt = document.createElement('option');
+    opt.value = k; opt.textContent = v.label;
+    if (k === store.device) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  sel.onchange = () => { store.device = sel.value; persist(); renderAll(); };
+}
+
+function renderHeader() {
+  const dev = DEVICES[store.device];
+  $('canvas-pill').textContent = dev.canvas.w + ' × ' + dev.canvas.h;
+  $('overlay-btn').classList.toggle('on', store.overlay);
+  $('labels-btn').classList.toggle('on', store.labels);
+  $('zoom-label').textContent = Math.round(store.zoom * 100) + '%';
+}
+
+function renderLeftPanel() {
+  const fsm = getFsm(store.device);
+  const ds = ensureDeviceState(store.device);
+  const stateDef = fsm.states[ds.state] || {};
+
+  $('cur-state').textContent = ds.state;
+  // initial 표시 — 현재 state 가 initial 이면 "★ initial", 아니면 "initial: <X>"
+  const initialPill = $('initial-pill');
+  if (fsm.initial === ds.state) {
+    initialPill.innerHTML = '<span class="initial-pill">★ INITIAL</span>';
+  } else {
+    initialPill.innerHTML = '<span class="initial-pill" style="opacity:.7">initial: ' + escHtml(fsm.initial) + '</span>';
+  }
+
+  // Events
+  const events = $('events');
+  events.innerHTML = '';
+  const transitions = stateDef.on || {};
+  const keys = Object.keys(transitions);
+  if (keys.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = '(전이 없음 — 종료/대기 상태)';
+    events.appendChild(empty);
+  } else {
+    for (const ev of keys) {
+      const target = transitions[ev];
+      const btn = document.createElement('button');
+      btn.innerHTML =
+        '<span class="ev">' + escHtml(ev) + '</span>' +
+        '<span class="arrow">→</span>' +
+        '<span class="target">' + escHtml(target) + '</span>' +
+        '<span class="actions">' +
+          '<span class="ed" data-act="edit-event" title="이벤트명/타깃 변경">✎</span>' +
+          '<span class="del" data-act="del-event" title="이 트랜지션 삭제">×</span>' +
+        '</span>';
+      btn.title = (fsm.interface?.events?.[ev]) || '';
+      btn.dataset.event = ev;
+      btn.onclick = (e) => {
+        const act = e.target.dataset?.act;
+        if (act === 'del-event') {
+          e.stopPropagation();
+          if (confirm('Delete transition "' + ev + ' → ' + target + '"?')) {
+            fsmEdit([{ kind: 'fsm-delete-transition', state: ds.state, event: ev }]);
+          }
+          return;
+        }
+        if (act === 'edit-event') {
+          e.stopPropagation();
+          openEditTransitionDialog(ds.state, ev, target, fsm);
+          return;
+        }
+        // default click → fire event (transition)
+        ds.state = target;
+        persist();
+        renderAll();
+      };
+      events.appendChild(btn);
+    }
+  }
+
+  // State list (with row + actions)
+  const list = $('state-list');
+  list.innerHTML = '';
+  const stateKeys = Object.keys(fsm.states);
+  for (const stKey of stateKeys) {
+    const row = document.createElement('div');
+    row.className = 'state-row';
+    const jump = document.createElement('button');
+    jump.className = 'state-jump';
+    jump.textContent = stKey;
+    if (stKey === ds.state) jump.classList.add('active');
+    jump.onclick = () => { ds.state = stKey; persist(); renderAll(); };
+    row.appendChild(jump);
+
+    const actions = document.createElement('span');
+    actions.className = 'state-actions';
+    const isInitial = fsm.initial === stKey;
+    const star = document.createElement('span');
+    star.className = 'star' + (isInitial ? ' initial' : '');
+    star.textContent = '★';
+    star.title = isInitial ? '현재 initial state' : '이 state 를 initial 로 설정';
+    star.onclick = (e) => {
+      e.stopPropagation();
+      if (isInitial) return;
+      if (confirm('Set initial state to "' + stKey + '"?')) {
+        fsmEdit([{ kind: 'fsm-set-initial', state: stKey }]);
+      }
+    };
+    actions.appendChild(star);
+
+    const ed = document.createElement('span');
+    ed.className = 'ed';
+    ed.textContent = '✎';
+    ed.title = 'state 이름 변경 (소스 편집기에서 수동으로 — 다중 참조 안전을 위해)';
+    ed.onclick = (e) => {
+      e.stopPropagation();
+      alert('State 이름 변경은 트랜지션 target 등 여러 참조를 손봐야 하므로 EDIT 모달에서 직접 수정하세요.');
+    };
+    actions.appendChild(ed);
+
+    const del = document.createElement('span');
+    del.className = 'del';
+    del.textContent = '×';
+    del.title = 'state 삭제';
+    del.onclick = (e) => {
+      e.stopPropagation();
+      if (stateKeys.length <= 1) { alert('최소 1개 state 는 남아야 합니다.'); return; }
+      if (!confirm('Delete state "' + stKey + '"?\n다른 state 의 transition target 으로 참조 중이면 warning 이 표시되고 그 부분은 직접 정리해야 합니다.')) return;
+      fsmEdit([{ kind: 'fsm-delete-state', state: stKey }]);
+    };
+    actions.appendChild(del);
+
+    row.appendChild(actions);
+    list.appendChild(row);
+  }
+
+  // Add-transition form: refresh target dropdown
+  const targetSel = $('new-trans-target');
+  if (targetSel) {
+    targetSel.innerHTML = '';
+    for (const stKey of stateKeys) {
+      const opt = document.createElement('option');
+      opt.value = stKey; opt.textContent = '→ ' + stKey;
+      targetSel.appendChild(opt);
+    }
+  }
+
+  // Interface note
+  const iface = fsm.interface || {};
+  const lines = [];
+  if (iface.mcuToHmi) lines.push('• ' + iface.mcuToHmi);
+  if (iface.hmiToMcu) lines.push('• ' + iface.hmiToMcu);
+  $('iface-note').textContent = lines.join('\n') || '—';
+}
+
+// 트랜지션 편집 다이얼로그 — 이벤트명 또는 target 변경
+function openEditTransitionDialog(state, oldEvent, oldTarget, fsm) {
+  const newEvent = prompt('이벤트 이름 (그대로면 유지):', oldEvent);
+  if (newEvent === null) return; // cancel
+  const stateKeys = Object.keys(fsm.states);
+  const newTarget = prompt('타깃 state (' + stateKeys.join(' / ') + '):', oldTarget);
+  if (newTarget === null) return;
+  if (!stateKeys.includes(newTarget)) {
+    if (!confirm('"' + newTarget + '" 는 등록된 state 가 아닙니다. 그래도 적용?')) return;
+  }
+  const edits = [];
+  if (newEvent !== oldEvent) {
+    edits.push({ kind: 'fsm-rename-event', state, oldEvent, newEvent });
+  }
+  if (newTarget !== oldTarget) {
+    edits.push({ kind: 'fsm-set-transition-target', state, event: newEvent, target: newTarget });
+  }
+  if (edits.length === 0) return;
+  fsmEdit(edits);
+}
+
+// FSM 편집 즉시 적용 — patch + write + reload
+async function fsmEdit(edits) {
+  const path = DEVICE_FSM[store.device];
+  if (!path) { alert('No FSM file mapped for device: ' + store.device); return; }
+  try {
+    const r = await fetch('/files/patch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, edits }),
+    });
+    const j = await r.json();
+    if (!r.ok) { alert('FSM patch 실패: ' + (j.error || r.status)); return; }
+    if (j.warnings?.length) {
+      console.warn('FSM patch warnings:', j.warnings);
+      alert('적용됨. 일부 경고:\n' + j.warnings.join('\n'));
+    }
+    if (!j.changed) { alert('변경 사항 없음.'); return; }
+    const w = await fetch('/files/write', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, content: j.content }),
+    });
+    if (!w.ok) { alert('FSM write 실패'); return; }
+    location.reload();
+  } catch (e) {
+    alert('FSM 편집 중 오류: ' + e.message);
+  }
+}
+
+function setupFsmForms() {
+  const showForm = (id) => $(id).style.display = '';
+  const hideForm = (id) => $(id).style.display = 'none';
+
+  $('add-trans-btn').onclick = () => {
+    showForm('add-trans-form');
+    $('new-trans-event').focus();
+  };
+  $('cancel-add-trans').onclick = () => {
+    hideForm('add-trans-form');
+    $('new-trans-event').value = '';
+  };
+  $('confirm-add-trans').onclick = () => {
+    const event = $('new-trans-event').value.trim();
+    const target = $('new-trans-target').value;
+    if (!event) { alert('EVENT_NAME 을 입력하세요.'); return; }
+    if (!/^[\w-]+$/.test(event)) { alert('영숫자/언더스코어/하이픈만 허용.'); return; }
+    const ds = ensureDeviceState(store.device);
+    fsmEdit([{ kind: 'fsm-add-transition', state: ds.state, event, target }]);
+  };
+  $('add-state-btn').onclick = () => {
+    showForm('add-state-form');
+    $('new-state-name').focus();
+  };
+  $('cancel-add-state').onclick = () => {
+    hideForm('add-state-form');
+    $('new-state-name').value = '';
+  };
+  $('confirm-add-state').onclick = () => {
+    const name = $('new-state-name').value.trim();
+    if (!name) { alert('state name 을 입력하세요.'); return; }
+    if (!/^[\w-]+$/.test(name)) { alert('영숫자/언더스코어/하이픈만 허용.'); return; }
+    fsmEdit([{ kind: 'fsm-add-state', state: name }]);
+  };
+  // Enter key submit
+  $('new-trans-event').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('confirm-add-trans').click();
+    if (e.key === 'Escape') $('cancel-add-trans').click();
+  });
+  $('new-state-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('confirm-add-state').click();
+    if (e.key === 'Escape') $('cancel-add-state').click();
+  });
+}
+
+function renderRightPanel() {
+  const fsm = getFsm(store.device);
+  const dev = DEVICES[store.device];
+  const ds = ensureDeviceState(store.device);
+
+  // Lang
+  const langs = fsm.params?.lang?.values || ['ko'];
+  const langSeg = $('lang-seg');
+  langSeg.innerHTML = '';
+  for (const l of langs) {
+    const b = document.createElement('button');
+    b.textContent = l.toUpperCase();
+    if (l === ds.lang) b.classList.add('on');
+    b.onclick = () => { ds.lang = l; persist(); renderAll(); };
+    langSeg.appendChild(b);
+  }
+
+  // Param props (maxLives + extras)
+  const props = $('props');
+  props.innerHTML = '';
+
+  // maxLives slider (FSM-defined, if any)
+  if (fsm.params?.maxLives) {
+    const m = fsm.params.maxLives;
+    props.appendChild(rangeInput('maxLives', 'maxLives (게임 config)', m.min, m.max, ds.props.maxLives ?? m.max, v => {
+      ds.props.maxLives = v;
+      // 다른 props 가 maxLives 에 의존하면 clamp
+      for (const ep of dev.extraProps) {
+        if (ep.maxRef === 'maxLives' && (ds.props[ep.key] ?? 0) > v) {
+          ds.props[ep.key] = v;
+        }
+      }
+      persist();
+      renderAll();
+    }));
+  }
+
+  for (const ep of dev.extraProps) {
+    if (ep.type === 'range') {
+      const max = ep.maxRef ? (ds.props[ep.maxRef] ?? 30) : ep.max;
+      props.appendChild(rangeInput(ep.key, ep.label, ep.min, max, ds.props[ep.key] ?? ep.default, v => {
+        ds.props[ep.key] = v;
+        persist();
+        renderMount();
+      }));
+    } else if (ep.type === 'text') {
+      props.appendChild(textInput(ep.key, ep.label, ds.props[ep.key] ?? ep.default, v => {
+        ds.props[ep.key] = v;
+        persist();
+        renderMount();
+      }));
+    }
+  }
+
+  // Dynamic slot summary
+  const stateDef = fsm.states[ds.state] || {};
+  const dyn = stateDef.dynamic;
+  const note = $('dynamic-note');
+  if (Array.isArray(dyn) && dyn.length > 0) {
+    note.textContent = dyn.map(d => {
+      const min = String(d.min).replace('{maxLives}', ds.props.maxLives ?? '?');
+      const max = String(d.max).replace('{maxLives}', ds.props.maxLives ?? '?');
+      return '• ' + d.kind + ' · ' + d.name.replace('{maxLives}', ds.props.maxLives ?? '?') + ' [' + min + '..' + max + ']';
+    }).join('\n');
+  } else if (Array.isArray(stateDef.slots)) {
+    note.textContent = '• 정적 slots:\n  ' + stateDef.slots.join('\n  ');
+  } else if (stateDef.slotPattern) {
+    note.textContent = '• slotPattern: ' + stateDef.slotPattern;
+  } else {
+    note.textContent = '—';
+  }
+}
+
+function rangeInput(key, label, min, max, value, onChange) {
+  const wrap = document.createElement('div');
+  wrap.className = 'prop';
+  const lab = document.createElement('label');
+  lab.innerHTML = '<span>' + label + '</span><span class="v">' + value + '</span>';
+  const ip = document.createElement('input');
+  ip.type = 'range';
+  ip.min = String(min); ip.max = String(max); ip.value = String(value);
+  ip.oninput = () => {
+    const v = Number(ip.value);
+    lab.querySelector('.v').textContent = v;
+    onChange(v);
+  };
+  wrap.appendChild(lab); wrap.appendChild(ip);
+  return wrap;
+}
+
+function textInput(key, label, value, onChange) {
+  const wrap = document.createElement('div');
+  wrap.className = 'prop';
+  const lab = document.createElement('label');
+  lab.innerHTML = '<span>' + label + '</span>';
+  const ip = document.createElement('input');
+  ip.type = 'text'; ip.value = value;
+  ip.oninput = () => onChange(ip.value);
+  wrap.appendChild(lab); wrap.appendChild(ip);
+  return wrap;
+}
+
+// ---------------- Mount + overlay ----------------
+let reactRoot = null;
+
+function renderMount() {
+  const dev = DEVICES[store.device];
+  const ds = ensureDeviceState(store.device);
+  const Comp = getComponent(store.device);
+  if (!Comp) {
+    $('stage-mount').innerHTML = '<div class="err">컴포넌트 ' + dev.componentGlobal + ' 가 아직 로드되지 않았습니다 — 새로고침 해보세요.</div>';
+    return;
+  }
+
+  const mount = $('stage-mount');
+  mount.style.width = dev.canvas.w + 'px';
+  mount.style.height = dev.canvas.h + 'px';
+  mount.style.transform = 'scale(' + store.zoom + ')';
+  mount.style.transformOrigin = 'top left';
+
+  // 정보 라인
+  $('stage-info').textContent =
+    dev.label + '  ·  state=' + ds.state + '  ·  lang=' + ds.lang +
+    Object.entries(ds.props).map(([k, v]) => '  ·  ' + k + '=' + v).join('');
+
+  // viewport 고정 (디바이스 picel 정확)
+  if (!reactRoot) reactRoot = ReactDOM.createRoot(mount);
+  const props = { state: ds.state, lang: ds.lang, ...ds.props };
+  reactRoot.render(React.createElement(Comp, props));
+  window.__nxReady = true;
+
+  // overlay 다음 프레임에 갱신
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    drawOverlay();
+    applyPendingToDom();
+    drawGrid();
+    drawSelectionLayer();
+  }));
+}
+
+function clearOverlay() {
+  const prev = document.getElementById('__nx_overlay_root__');
+  if (prev) prev.remove();
+}
+
+function drawOverlay() {
+  clearOverlay();
+  if (!store.overlay) return;
+  const mount = $('stage-mount');
+  const root = document.createElement('div');
+  root.id = '__nx_overlay_root__';
+  Object.assign(root.style, {
+    position: 'absolute', left: '0', top: '0', width: '0', height: '0',
+    pointerEvents: 'none', zIndex: 2147483647,
+  });
+  mount.appendChild(root);
+
+  const tagged = mount.querySelectorAll('[data-nx-export]');
+  const mountRect = mount.getBoundingClientRect();
+  // mount 내부 좌표 = element rect - mount rect (zoom 무시 — overlay 도 같이 scale 됨)
+  tagged.forEach(el => {
+    const r = el.getBoundingClientRect();
+    const left = (r.left - mountRect.left) / store.zoom;
+    const top = (r.top - mountRect.top) / store.zoom;
+    const w = r.width / store.zoom;
+    const h = r.height / store.zoom;
+    const type = el.dataset.nxExport || 'jpg';
+    const color = TAG_COLORS[type] || '#888';
+    const name = el.dataset.nxName || '(no-name)';
+
+    // neon-pad: 추출 시 글로우/그림자가 잘리지 않도록 더 넓게 crop 하는 외곽 padding.
+    // exporter 가 실제로 사용하는 영역이므로 같은 type 색상의 dotted 박스로 표시.
+    const pad = parseNeonPad(el.dataset.nxNeonPad);
+    if (pad && (pad.top || pad.right || pad.bottom || pad.left)) {
+      const padBox = document.createElement('div');
+      Object.assign(padBox.style, {
+        position: 'absolute',
+        left: (left - pad.left) + 'px',
+        top: (top - pad.top) + 'px',
+        width: (w + pad.left + pad.right) + 'px',
+        height: (h + pad.top + pad.bottom) + 'px',
+        outline: '1px dotted ' + color, outlineOffset: '-1px',
+        background: color + '12',
+        pointerEvents: 'none', boxSizing: 'border-box', opacity: '.85',
+      });
+      root.appendChild(padBox);
+    }
+
+    const box = document.createElement('div');
+    Object.assign(box.style, {
+      position: 'absolute', left: left + 'px', top: top + 'px',
+      width: w + 'px', height: h + 'px',
+      outline: '2px dashed ' + color, outlineOffset: '-1px',
+      pointerEvents: 'none', boxSizing: 'border-box',
+    });
+    root.appendChild(box);
+
+    if (store.labels) {
+      const meta = [];
+      if (type === 'number') {
+        const min = el.dataset.nxNumberMin;
+        const max = el.dataset.nxNumberMax;
+        meta.push('[' + (min ?? '?') + '..' + (max ?? '?') + ']');
+      }
+      if (pad && (pad.top || pad.right || pad.bottom || pad.left)) {
+        const allSame = pad.top === pad.right && pad.right === pad.bottom && pad.bottom === pad.left;
+        meta.push(allSame ? `pad ${pad.top}` : `pad ${pad.top}/${pad.right}/${pad.bottom}/${pad.left}`);
+      }
+      const label = document.createElement('div');
+      label.textContent = type.toUpperCase() + ' · ' + name + (meta.length ? ' ' + meta.join(' ') : '');
+      Object.assign(label.style, {
+        position: 'absolute', left: left + 'px', top: (top - 16) + 'px',
+        background: color, color: '#000', padding: '1px 6px',
+        borderRadius: '2px', fontFamily: 'monospace', fontSize: '10px',
+        fontWeight: '700', whiteSpace: 'nowrap', pointerEvents: 'none',
+      });
+      root.appendChild(label);
+    }
+  });
+}
+
+// data-nx-neon-pad 파싱: "N" → 사방 N, "T R B L" → 각 변. 그 외/공란 → null.
+function parseNeonPad(raw) {
+  if (!raw) return null;
+  const nums = String(raw).split(/\s+/).map(n => parseInt(n, 10)).filter(n => Number.isFinite(n) && n >= 0);
+  if (nums.length === 1) {
+    const v = nums[0];
+    return { top: v, right: v, bottom: v, left: v };
+  }
+  if (nums.length === 4) {
+    return { top: nums[0], right: nums[1], bottom: nums[2], left: nums[3] };
+  }
+  return null;
+}
+
+// ---------------- Wiring ----------------
+function renderAll() {
+  // device 가 바뀌면 reactRoot 리셋해야 다른 컴포넌트로 교체됨
+  const mount = $('stage-mount');
+  if (mount.dataset.device !== store.device) {
+    if (reactRoot) { reactRoot.unmount(); reactRoot = null; }
+    mount.innerHTML = '';
+    mount.dataset.device = store.device;
+  }
+  ensureDeviceState(store.device);
+  renderHeader();
+  renderLeftPanel();
+  renderRightPanel();
+  renderMount();
+}
+
+function setupZoom() {
+  $('zoom-in').onclick = () => { store.zoom = Math.min(2, store.zoom + 0.1); persist(); renderHeader(); renderMount(); };
+  $('zoom-out').onclick = () => { store.zoom = Math.max(0.3, store.zoom - 0.1); persist(); renderHeader(); renderMount(); };
+  $('zoom-fit').onclick = () => {
+    const dev = DEVICES[store.device];
+    const stage = $('stage');
+    const zw = (stage.clientWidth - 80) / dev.canvas.w;
+    const zh = (stage.clientHeight - 80) / dev.canvas.h;
+    store.zoom = Math.min(1.5, Math.max(0.3, Math.min(zw, zh)));
+    persist();
+    renderHeader();
+    renderMount();
+  };
+}
+
+function setupKeys() {
+  window.addEventListener('keydown', e => {
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'o') { store.overlay = !store.overlay; persist(); renderHeader(); drawOverlay(); }
+    else if (k === 'l') { store.labels = !store.labels; persist(); renderHeader(); drawOverlay(); }
+    else if (k === 'r') { resetCurrent(); }
+  });
+}
+
+function resetCurrent() {
+  store.perDevice[store.device] = initialDeviceState(store.device);
+  persist();
+  renderAll();
+}
+
+function bootWhenReady() {
+  // Babel 가 type="text/babel" 스크립트를 비동기로 컴파일하므로
+  // window.<Component> 와 NxHost 등 공통 컴포넌트가 모두 준비될 때까지 폴링.
+  const need = () => {
+    return Object.values(DEVICES).every(d => typeof window[d.componentGlobal] === 'function')
+        && typeof window.Screen === 'function'
+        && typeof window.NxHost === 'object';
+  };
+  if (need()) { startApp(); return; }
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    if (need()) {
+      clearInterval(iv);
+      startApp();
+    } else if (tries > 200) {
+      clearInterval(iv);
+      $('stage-mount').innerHTML = '<div class="err">JSX 로딩 타임아웃 — 콘솔 확인 후 새로고침.</div>';
+    }
+  }, 50);
+}
+
+// ---------------- GUI editing — selection / drag / resize / inline text / grid ----------------
+// 디바이스 ↔ 소스 파일 매핑 (현재 has3 디자인은 단일 JSX 파일로 표현됨)
+const DEVICE_SRC = {
+  altar: 'v6/_design-src/has3/Altar.jsx',
+  generator: 'v6/_design-src/has3/Generator.jsx',
+  itembox: 'v6/_design-src/has3/ItemBox.jsx',
+  'subaltar': 'v6/_design-src/has3/SubAltar.jsx',
+  glove: 'v6/_design-src/has3/Glove.jsx',
+};
+const DEVICE_FSM = {
+  altar: 'v6/_design-src/has3/Altar.fsm.js',
+  generator: 'v6/_design-src/has3/Generator.fsm.js',
+  itembox: 'v6/_design-src/has3/ItemBox.fsm.js',
+  'subaltar': 'v6/_design-src/has3/SubAltar.fsm.js',
+  glove: 'v6/_design-src/has3/Glove.fsm.js',
+};
+
+// 펜딩 변경 큐: key (guiId 또는 nxName) → { selector:{guiId?,nxName?}, path, style?, text? }
+// guiId 가 있으면 그것이 키 (universal). nxName 만 있을 때 nxName 키.
+const pendingEdits = new Map();
+
+// guiId 형식: "<urlPath>:<line>:<col>"
+function parseGuiId(id) {
+  if (!id) return null;
+  const m = /^(.+):(\d+):(\d+)$/.exec(id);
+  if (!m) return null;
+  return { rawPath: m[1], line: +m[2], col: +m[3] };
+}
+function guiIdToRelPath(rawPath) {
+  // /design/<rel> → <rel>
+  if (rawPath.startsWith('/design/')) return rawPath.slice('/design/'.length);
+  return rawPath.replace(/^\/+/, '');
+}
+function elementKey(el) {
+  // guiId 우선 (모든 JSX 요소에 있음). nxName 은 보조 식별자.
+  return el.dataset?.guiId || el.dataset?.nxName || null;
+}
+function elementSelector(el) {
+  const sel = {};
+  if (el.dataset?.guiId) sel.guiId = el.dataset.guiId;
+  if (el.dataset?.nxName) sel.nxName = el.dataset.nxName;
+  return sel;
+}
+function elementSourcePath(el) {
+  const gid = el.dataset?.guiId;
+  if (gid) {
+    const p = parseGuiId(gid);
+    if (p) return guiIdToRelPath(p.rawPath);
+  }
+  return DEVICE_SRC[store.device];
+}
+
+// 현재 선택 상태
+let selection = null; // { nxName, el, baseline:{left,top,width,height,text}, locked:Set<string> }
+let hoverEl = null;
+let gridOn = false;
+let dragSession = null; // { mode:'move'|'resize', dir, startX, startY, base, ghost }
+
+// ----- 좌표 헬퍼 -----
+function mountRect() { return $('stage-mount').getBoundingClientRect(); }
+function clientToCanvas(clientX, clientY) {
+  const r = mountRect();
+  return { x: (clientX - r.left) / store.zoom, y: (clientY - r.top) / store.zoom };
+}
+function elementCanvasRect(el) {
+  const er = el.getBoundingClientRect();
+  const mr = mountRect();
+  return {
+    left: Math.round((er.left - mr.left) / store.zoom),
+    top: Math.round((er.top - mr.top) / store.zoom),
+    width: Math.round(er.width / store.zoom),
+    height: Math.round(er.height / store.zoom),
+  };
+}
+
+// ----- editability 판정 -----
+// 1) data-gui-id 또는 data-nx-name 이 있으면 소스 매칭 가능
+// 2) computed position 이 absolute/fixed/relative 면 top/left 편집 가능
+// 3) 자식이 단일 텍스트 노드면 텍스트 편집 가능
+// 표현식 값은 서버 패치 단계에서 warning 후 skip — 클라는 lock UI 만 표시.
+function getEditability(el) {
+  if (!el) return { canSelect: false, canMove: false, canResize: false, canText: false, reason: 'no-el' };
+  if (!el.dataset?.guiId && !el.dataset?.nxName) {
+    return { canSelect: true, canMove: false, canResize: false, canText: false, reason: 'no-source-id' };
+  }
+  const cs = getComputedStyle(el);
+  const pos = cs.position;
+  const canMove = pos === 'absolute' || pos === 'fixed' || pos === 'relative';
+  const canResize = true;
+  let canText = false;
+  if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
+    const t = el.childNodes[0].textContent;
+    // 공백만 있는 텍스트 노드는 편집 대상에서 제외 (의도치 않은 textContent 변경 방지)
+    if (t && t.trim().length > 0) canText = true;
+  }
+  return { canSelect: true, canMove, canResize, canText, reason: null };
+}
+
+// 공용 컴포넌트 첫 편집 시 한 번만 확인 받음. confirm 거부하면 false 반환.
+const _sharedConfirmed = new Set();
+function confirmSharedEdit(path) {
+  if (!isSharedSrc(path)) return true;
+  if (_sharedConfirmed.has(path)) return true;
+  const ok = confirm(
+    `${path}\n\n` +
+    `이 파일은 다른 디바이스 화면에서도 쓰이는 공용 컴포넌트입니다.\n` +
+    `여기를 변경하면 다른 화면 모양도 같이 바뀝니다. 정말 진행하시겠습니까?`
+  );
+  if (ok) _sharedConfirmed.add(path);
+  return ok;
+}
+
+// 패치 큐 헬퍼
+function setPendingForEl(el, change) {
+  const key = elementKey(el);
+  if (!key) return;
+  const path = elementSourcePath(el);
+  if (!confirmSharedEdit(path)) return;
+  const cur = pendingEdits.get(key) || {
+    selector: elementSelector(el),
+    path,
+  };
+  if (change.style) cur.style = { ...(cur.style || {}), ...change.style };
+  if (change.text !== undefined) cur.text = change.text;
+  if (change.attrs) cur.attrs = { ...(cur.attrs || {}), ...change.attrs };
+  pendingEdits.set(key, cur);
+  renderApplyBtn();
+}
+function clearPending(key) {
+  if (key) pendingEdits.delete(key);
+  else pendingEdits.clear();
+  renderApplyBtn();
+}
+function renderApplyBtn() {
+  const n = pendingEdits.size;
+  const apply = $('apply-btn');
+  const discard = $('discard-btn');
+  if (n > 0) {
+    apply.style.display = '';
+    apply.textContent = '★ ' + n + ' APPLY';
+    discard.style.display = '';
+  } else {
+    apply.style.display = 'none';
+    discard.style.display = 'none';
+  }
+}
+
+// 펜딩 style 을 DOM 에 즉시 반영 (시각 피드백)
+function applyPendingToDom() {
+  const mount = $('stage-mount');
+  for (const [key, ch] of pendingEdits.entries()) {
+    let el = null;
+    if (ch.selector?.guiId) {
+      el = mount.querySelector(`[data-gui-id="${cssEscape(ch.selector.guiId)}"]`);
+    }
+    if (!el && ch.selector?.nxName) {
+      el = mount.querySelector(`[data-nx-name="${cssEscape(ch.selector.nxName)}"]`);
+    }
+    if (!el) continue;
+    if (ch.style) {
+      for (const [k, v] of Object.entries(ch.style)) {
+        if (typeof v === 'number') el.style[k] = v + 'px';
+        else el.style[k] = v;
+      }
+    }
+    if (ch.text !== undefined && el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
+      el.childNodes[0].textContent = ch.text;
+    }
+    if (ch.attrs) {
+      for (const [k, v] of Object.entries(ch.attrs)) {
+        if (v === '' || v === null || v === undefined) el.removeAttribute(k);
+        else el.setAttribute(k, v);
+      }
+    }
+  }
+}
+
+function cssEscape(s) {
+  return (window.CSS && CSS.escape) ? CSS.escape(s) : s.replace(/(["\\])/g, '\\$1');
+}
+
+// ----- 선택 / hover -----
+function selectEl(el) {
+  if (!el) return deselect();
+  if (selection?.el) selection.el.classList.remove('nx-selected');
+  el.classList.add('nx-selected');
+  selection = {
+    key: elementKey(el),
+    nxName: el.dataset.nxName || null,
+    guiId: el.dataset.guiId || null,
+    el,
+    edit: getEditability(el),
+  };
+  drawSelectionLayer();
+  renderInspector();
+}
+function deselect() {
+  if (selection?.el) selection.el.classList.remove('nx-selected');
+  selection = null;
+  clearSelectionLayer();
+  renderInspector();
+}
+function setHover(el) {
+  if (hoverEl === el) return;
+  if (hoverEl) hoverEl.classList.remove('nx-hover');
+  hoverEl = el;
+  if (hoverEl) hoverEl.classList.add('nx-hover');
+}
+
+// ----- 선택 레이어 (move target + 8 handles) -----
+function clearSelectionLayer() {
+  const root = document.getElementById('__nx_select_root__');
+  if (root) root.remove();
+}
+function drawSelectionLayer() {
+  clearSelectionLayer();
+  if (!selection) return;
+  const mount = $('stage-mount');
+  // 재렌더 후 selection.el 이 detached 면 guiId/nxName 으로 재바인딩
+  if (selection.el && !mount.contains(selection.el)) {
+    let fresh = null;
+    if (selection.guiId) fresh = mount.querySelector(`[data-gui-id="${cssEscape(selection.guiId)}"]`);
+    if (!fresh && selection.nxName) fresh = mount.querySelector(`[data-nx-name="${cssEscape(selection.nxName)}"]`);
+    if (fresh) {
+      selection.el = fresh;
+      selection.edit = getEditability(fresh);
+      fresh.classList.add('nx-selected');
+    } else {
+      selection = null;
+      return;
+    }
+  }
+  if (!selection.el) return;
+  const root = document.createElement('div');
+  root.id = '__nx_select_root__';
+  mount.appendChild(root);
+
+  const r = elementCanvasRect(selection.el);
+  const ed = selection.edit;
+  const isShared = isSharedSrc(elementSourcePath(selection.el));
+  const sharedCls = isShared ? ' shared' : '';
+  const moveTarget = document.createElement('div');
+  moveTarget.className = 'nx-move-target' + (ed.canMove ? '' : ' locked') + sharedCls;
+  moveTarget.style.left = r.left + 'px';
+  moveTarget.style.top = r.top + 'px';
+  moveTarget.style.width = r.width + 'px';
+  moveTarget.style.height = r.height + 'px';
+  moveTarget.dataset.role = 'move';
+  root.appendChild(moveTarget);
+
+  if (ed.canResize) {
+    const handles = [
+      ['nw', r.left, r.top],
+      ['n', r.left + r.width / 2, r.top],
+      ['ne', r.left + r.width, r.top],
+      ['e', r.left + r.width, r.top + r.height / 2],
+      ['se', r.left + r.width, r.top + r.height],
+      ['s', r.left + r.width / 2, r.top + r.height],
+      ['sw', r.left, r.top + r.height],
+      ['w', r.left, r.top + r.height / 2],
+    ];
+    for (const [dir, x, y] of handles) {
+      const h = document.createElement('div');
+      h.className = 'nx-handle h-' + dir + sharedCls;
+      h.style.left = (x - 5) + 'px';
+      h.style.top = (y - 5) + 'px';
+      h.dataset.role = 'resize';
+      h.dataset.dir = dir;
+      root.appendChild(h);
+    }
+  }
+}
+
+// 현재 디바이스의 메인 JSX 외 파일이면 공용 (CyberFrame, NumSlot, Screen, NxHost 등).
+function isSharedSrc(srcPath) {
+  if (!srcPath) return false;
+  const main = DEVICE_SRC[store.device];
+  return !!main && srcPath !== main;
+}
+
+// ----- Inspector 패널 -----
+async function renderInspector() {
+  const ins = $('inspector');
+  if (!selection || !selection.el) {
+    ins.innerHTML = '<div class="placeholder">캔버스에서 요소를 클릭해 선택</div>';
+    return;
+  }
+  const el = selection.el;
+  const r = elementCanvasRect(el);
+  const ds = el.dataset;
+  const ed = selection.edit;
+  const tagName = el.tagName.toLowerCase();
+  const type = ds.nxExport || '—';
+  const name = ds.nxName || '—';
+  const moveLockNote = ed.canMove ? '' : ' (정적 아님)';
+  const sourceNote = (ds.guiId || ds.nxName) ? '' : ' (소스 매칭 불가)';
+
+  // SRC 표시: guiId 가 있으면 거기서 file:line 추출 (즉시); nxName 만 있을 때는 비동기 조회.
+  let srcDisplay = '…';
+  let srcPath = '';
+  let srcLine = '';
+  if (ds.guiId) {
+    const p = parseGuiId(ds.guiId);
+    if (p) {
+      srcPath = guiIdToRelPath(p.rawPath);
+      srcLine = p.line;
+      srcDisplay = `${srcPath}:${p.line}`;
+    }
+  } else if (!ds.nxName) {
+    srcDisplay = '(matching id 없음)';
+  }
+
+  // 공용 컴포넌트 (CyberFrame, NumSlot, Screen, NxHost) 편집 시 다른 디바이스에도
+  // 영향이 가므로 visual warning + edit 차단.
+  const deviceSrc = DEVICE_SRC[store.device];
+  const isShared = srcPath && deviceSrc && srcPath !== deviceSrc;
+  const sharedWarn = isShared
+    ? `<div class="row"><span class="k" style="color:#ff8040">⚠ SHARED</span><span class="v warn">${escHtml(srcPath.split('/').pop())} 는 공용 — 다른 디바이스에도 영향</span></div>`
+    : '';
+
+  ins.innerHTML = `
+    <div class="row"><span class="k">TAG</span><span class="v">&lt;${escHtml(tagName)}&gt;</span></div>
+    <div class="row"><span class="k">TYPE</span><span class="v">${escHtml(type)}</span></div>
+    ${ds.nxName ? `<div class="row"><span class="k">NAME</span><span class="v">${escHtml(name)}</span></div>` : ''}
+    <div class="row"><span class="k">POS</span><span class="v ${ed.canMove ? '' : 'lock'}">left=${r.left}, top=${r.top}${escHtml(moveLockNote)}</span></div>
+    <div class="row"><span class="k">SIZE</span><span class="v">w=${r.width}, h=${r.height}</span></div>
+    <div class="row"><span class="k">TEXT</span><span class="v ${ed.canText ? '' : 'lock'}">${ed.canText ? '편집 가능 (더블클릭)' : '단일 텍스트 노드 아님'}</span></div>
+    <div class="row" id="src-row">
+      <span class="k">SRC</span>
+      <span class="v ${(ds.guiId || ds.nxName) ? '' : 'lock'} ${isShared ? 'warn' : ''}" data-path="${escHtml(srcPath)}" data-line="${escHtml(String(srcLine))}">${escHtml(srcDisplay)}${escHtml(sourceNote)}</span>
+    </div>
+    ${sharedWarn}
+    ${renderExtractSection(el)}
+    <div class="actions">
+      ${type === 'number' && ds.nxName ? `<button id="ins-frames" style="background:#1a0f18;border-color:#5a2a5a;color:#ff80c0">FRAMES</button>` : ''}
+      <button id="ins-open" class="primary" ${(ds.guiId || ds.nxName) ? '' : 'disabled'}>OPEN IN EDITOR</button>
+      <button id="ins-deselect">DESELECT</button>
+    </div>
+  `;
+  $('ins-deselect').onclick = deselect;
+  $('ins-open').onclick = openSelectedInEditor;
+  if (type === 'number' && ds.nxName) {
+    $('ins-frames').onclick = () => openNumberFrames(ds.nxName, ds);
+  }
+  wireExtractInputs();
+
+  // nxName 만 있는 경우엔 서버 grep 으로 파일 라인 보완
+  if (!ds.guiId && ds.nxName) {
+    try {
+      const r2 = await fetch('/files/find-tag?name=' + encodeURIComponent(ds.nxName));
+      const j = await r2.json();
+      const m = j.matches?.[0];
+      const row = $('src-row');
+      if (row && m) {
+        const v = row.querySelector('.v');
+        v.textContent = `${m.path}:${m.line}`;
+        v.dataset.path = m.path;
+        v.dataset.line = String(m.line);
+      }
+    } catch {}
+  }
+}
+
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+// 선택된 태그된 요소의 추출 파라미터 입력 섹션 HTML 생성.
+// 매칭 가능한 source id 가 있는 요소만 편집 허용 (없으면 readonly 표시).
+function renderExtractSection(el) {
+  const ds = el.dataset;
+  const type = ds.nxExport;
+  if (!type) return '';
+  const params = EXTRACT_PARAMS[type] || [];
+  if (params.length === 0) return '';
+
+  const canPatch = !!(ds.guiId || ds.nxName);
+  const key = elementKey(el);
+  const pending = key ? (pendingEdits.get(key)?.attrs || {}) : {};
+
+  let rows = '';
+  for (const p of params) {
+    const cur = (p.attr in pending)
+      ? pending[p.attr]
+      : (ds[p.dataKey] !== undefined ? ds[p.dataKey] : '');
+    const minAttr = p.min !== undefined ? ` min="${p.min}"` : '';
+    const maxAttr = p.max !== undefined ? ` max="${p.max}"` : '';
+    const stepAttr = p.inputType === 'number' ? ' step="1"' : '';
+    const ph = p.placeholder ? ` placeholder="${escHtml(p.placeholder)}"` : '';
+    const disabled = canPatch ? '' : ' disabled';
+    rows += `<div class="erow">
+      <label title="${escHtml(p.attr)}">${escHtml(p.attr.replace(/^data-nx-/, ''))}</label>
+      <input type="${p.inputType === 'number' ? 'number' : 'text'}" data-attr="${escHtml(p.attr)}" value="${escHtml(cur)}"${minAttr}${maxAttr}${stepAttr}${ph}${disabled}>
+    </div>`;
+  }
+  const hint = canPatch
+    ? `<div class="hint">변경은 APPLY 시 ${escHtml(elementSourcePath(el))} 에 반영. 식 바인딩(예: <code>{maxLives}</code>)은 경고 후 스킵.</div>`
+    : `<div class="hint">소스 매칭 ID 가 없어 readonly</div>`;
+  return `<div class="extract">
+    <div class="head"><span>EXTRACT · ${escHtml(type)}</span><span class="badge">range</span></div>
+    ${rows}
+    ${hint}
+  </div>`;
+}
+
+function wireExtractInputs() {
+  const ins = $('inspector');
+  ins.querySelectorAll('input[data-attr]').forEach(inp => {
+    const attrName = inp.dataset.attr;
+    // input 이벤트로 모든 키 입력에 대해 라이브 반영 (DOM + 오버레이 즉시 갱신)
+    inp.addEventListener('input', () => {
+      if (!selection?.el) return;
+      const el = selection.el;
+      const value = inp.value;
+      if (value === '') el.removeAttribute(attrName);
+      else el.setAttribute(attrName, value);
+      // pending 큐는 현재 값으로 덮어쓰기 (최신값만 유지)
+      setPendingForEl(el, { attrs: { [attrName]: value } });
+      drawOverlay();
+    });
+  });
+}
+
+async function openSelectedInEditor() {
+  const row = $('src-row');
+  const v = row?.querySelector('.v');
+  const targetPath = v?.dataset?.path;
+  const targetLine = v?.dataset?.line ? Number(v.dataset.line) : null;
+  if (!targetPath) {
+    alert('SRC 위치를 찾을 수 없습니다.');
+    return;
+  }
+  openEditor();
+  // 약간 기다린 뒤 selectorpath 변경
+  setTimeout(async () => {
+    $('editor-file').value = targetPath;
+    await loadFile(targetPath);
+    if (targetLine && editorCM) {
+      editorCM.setCursor(targetLine - 1, 0);
+      editorCM.scrollIntoView({ line: targetLine - 1, ch: 0 }, 200);
+      // 라인 하이라이트
+      const lineHandle = editorCM.getLineHandle(targetLine - 1);
+      if (lineHandle) {
+        editorCM.addLineClass(lineHandle, 'background', 'CodeMirror-activeline-background');
+        setTimeout(() => editorCM.removeLineClass(lineHandle, 'background', 'CodeMirror-activeline-background'), 2000);
+      }
+    }
+  }, 50);
+}
+
+// ----- Number frames modal -----
+async function openNumberFrames(nxName, ds) {
+  const overlay = $('nf-overlay');
+  const body = $('nf-body');
+  $('nf-title').textContent = 'NUMBER FRAMES · ' + nxName;
+  const min = ds.nxNumberMin ?? '?';
+  const max = ds.nxNumberMax ?? '?';
+  const step = ds.nxNumberStep || '1';
+  const pad = ds.nxNumberPad;
+  $('nf-meta').textContent = '[' + min + '..' + max + ']  step=' + step + (pad !== undefined ? '  pad=' + pad : '');
+  body.innerHTML = '<div class="nf-empty">로딩 중…</div>';
+  overlay.classList.add('on');
+  try {
+    const r = await fetch('/exports/number-frames?name=' + encodeURIComponent(nxName));
+    const j = await r.json();
+    if (!j.frames || j.frames.length === 0) {
+      body.innerHTML = '<div class="nf-empty">내보낸 프레임이 없습니다.<br><span style="color:#555">npm run export 를 먼저 실행하세요.</span></div>';
+      return;
+    }
+    body.innerHTML = '';
+    for (const frame of j.frames) {
+      const div = document.createElement('div');
+      div.className = 'nf-frame';
+      div.title = frame.file;
+      const img = document.createElement('img');
+      img.src = frame.url;
+      img.alt = frame.text;
+      img.loading = 'lazy';
+      const val = document.createElement('div');
+      val.className = 'val';
+      val.textContent = frame.text + (frame.size ? '  ' + frame.size : '');
+      div.appendChild(img);
+      div.appendChild(val);
+      div.onclick = () => openNfLightbox(frame.url, frame.text);
+      body.appendChild(div);
+    }
+  } catch (e) {
+    body.innerHTML = '<div class="nf-empty">로드 실패: ' + escHtml(e.message) + '</div>';
+  }
+}
+
+function openNfLightbox(url, text) {
+  $('nf-lb-img').src = url;
+  $('nf-lb-val').textContent = text;
+  $('nf-lb').classList.add('on');
+}
+
+function closeNfLightbox() {
+  $('nf-lb').classList.remove('on');
+  $('nf-lb-img').src = '';
+}
+
+function closeNumberFrames() {
+  $('nf-overlay').classList.remove('on');
+  closeNfLightbox();
+}
+
+// ----- 캔버스 pointer 이벤트 -----
+// 선택 후보: data-gui-id 또는 data-nx-name 이 있는 요소. 둘 중 하나라도 있어야 매칭 가능.
+function pickSelectable(target) {
+  let el = target.closest('[data-gui-id], [data-nx-name]');
+  return el || null;
+}
+
+function setupStagePointer() {
+  const mount = $('stage-mount');
+  // hover
+  mount.addEventListener('mousemove', e => {
+    if (dragSession) return;
+    setHover(pickSelectable(e.target));
+  });
+  mount.addEventListener('mouseleave', () => setHover(null));
+
+  // 클릭으로 선택 (선택 레이어 핸들과 충돌 안 되게 selection root 안의 원소는 별도 처리)
+  mount.addEventListener('click', e => {
+    if (e.target.closest('#__nx_select_root__')) return;
+    const tgt = pickSelectable(e.target);
+    if (tgt) {
+      e.stopPropagation();
+      selectEl(tgt);
+    } else {
+      deselect();
+    }
+  });
+
+  // 더블클릭 → 인라인 텍스트 편집
+  mount.addEventListener('dblclick', e => {
+    let tgt = pickSelectable(e.target);
+    if (!tgt && e.target.closest('.nx-move-target') && selection?.el) tgt = selection.el;
+    if (!tgt) return;
+    const ed = getEditability(tgt);
+    if (!ed.canText) return;
+    if (selection?.el !== tgt) selectEl(tgt);
+    e.preventDefault();
+    e.stopPropagation();
+    const root = document.getElementById('__nx_select_root__');
+    if (root) root.style.display = 'none';
+    startInlineText(tgt);
+  });
+}
+
+// ----- 드래그/리사이즈 -----
+function setupSelectionDrag() {
+  // mount 자식인 selection root 의 move-target / handle 에서 pointerdown
+  document.addEventListener('pointerdown', e => {
+    const root = document.getElementById('__nx_select_root__');
+    if (!root) return;
+    const moveTarget = e.target.closest('.nx-move-target');
+    const handle = e.target.closest('.nx-handle');
+    if (!moveTarget && !handle) return;
+    if (!selection || !selection.el) return;
+    if (moveTarget && moveTarget.classList.contains('locked')) return;
+
+    // 공용 컴포넌트면 드래그 시작 전에 확인 (드래그 중 DOM 변경되는 것 방지)
+    if (!confirmSharedEdit(elementSourcePath(selection.el))) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    const base = elementCanvasRect(selection.el);
+    const start = clientToCanvas(e.clientX, e.clientY);
+    dragSession = {
+      mode: handle ? 'resize' : 'move',
+      dir: handle ? handle.dataset.dir : null,
+      startX: start.x,
+      startY: start.y,
+      base,
+      next: { ...base },
+    };
+    showHud('drag-start');
+    document.addEventListener('pointermove', onDragMove);
+    document.addEventListener('pointerup', onDragEnd, { once: true });
+  }, true);
+}
+
+function snap(v, e) {
+  // ALT → 5px snap, ALT+SHIFT → 10px
+  if (e.altKey && e.shiftKey) return Math.round(v / 10) * 10;
+  if (e.altKey) return Math.round(v / 5) * 5;
+  return Math.round(v);
+}
+
+function onDragMove(e) {
+  if (!dragSession || !selection?.el) return;
+  const cur = clientToCanvas(e.clientX, e.clientY);
+  const dx = snap(cur.x - dragSession.startX, e);
+  const dy = snap(cur.y - dragSession.startY, e);
+  const b = dragSession.base;
+  let n = { ...b };
+  if (dragSession.mode === 'move') {
+    n.left = b.left + dx;
+    n.top = b.top + dy;
+  } else {
+    const d = dragSession.dir;
+    if (d.includes('n')) { n.top = b.top + dy; n.height = Math.max(4, b.height - dy); }
+    if (d.includes('s')) { n.height = Math.max(4, b.height + dy); }
+    if (d.includes('w')) { n.left = b.left + dx; n.width = Math.max(4, b.width - dx); }
+    if (d.includes('e')) { n.width = Math.max(4, b.width + dx); }
+  }
+  dragSession.next = n;
+  // DOM 즉시 반영 (시각만)
+  const el = selection.el;
+  const cs = getComputedStyle(el);
+  if (dragSession.mode === 'move' && (cs.position === 'absolute' || cs.position === 'fixed' || cs.position === 'relative')) {
+    el.style.left = n.left + 'px';
+    el.style.top = n.top + 'px';
+  }
+  if (dragSession.mode === 'resize') {
+    el.style.width = n.width + 'px';
+    el.style.height = n.height + 'px';
+    if (dragSession.dir.includes('n') || dragSession.dir.includes('w')) {
+      el.style.left = n.left + 'px';
+      el.style.top = n.top + 'px';
+    }
+  }
+  drawSelectionLayer();
+  showHud('drag', e.clientX, e.clientY);
+}
+
+function onDragEnd(e) {
+  if (!dragSession || !selection?.el) { dragSession = null; hideHud(); return; }
+  const b = dragSession.base;
+  const n = dragSession.next;
+  const change = {};
+  if (n.left !== b.left) change.left = n.left;
+  if (n.top !== b.top) change.top = n.top;
+  if (n.width !== b.width) change.width = n.width;
+  if (n.height !== b.height) change.height = n.height;
+  if (Object.keys(change).length > 0) {
+    setPendingForEl(selection.el, { style: change });
+  }
+  dragSession = null;
+  document.removeEventListener('pointermove', onDragMove);
+  hideHud();
+  renderInspector();
+}
+
+// ----- HUD -----
+function showHud(kind, clientX, clientY) {
+  let hud = document.getElementById('__nx_hud__');
+  if (!hud) {
+    hud = document.createElement('div');
+    hud.id = '__nx_hud__';
+    hud.className = 'stage-hud';
+    document.body.appendChild(hud);
+  }
+  if (!dragSession) { hud.style.display = 'none'; return; }
+  const b = dragSession.base;
+  const n = dragSession.next;
+  const dx = n.left - b.left;
+  const dy = n.top - b.top;
+  const dw = n.width - b.width;
+  const dh = n.height - b.height;
+  if (dragSession.mode === 'move') {
+    hud.innerHTML = `<span class="target">MOVE</span> &nbsp; left=<span class="delta">${n.left}</span>, top=<span class="delta">${n.top}</span> &nbsp; (Δ ${dx >= 0 ? '+' : ''}${dx}, ${dy >= 0 ? '+' : ''}${dy})`;
+  } else {
+    hud.innerHTML = `<span class="target">RESIZE ${dragSession.dir.toUpperCase()}</span> &nbsp; w=<span class="delta">${n.width}</span>, h=<span class="delta">${n.height}</span> &nbsp; (Δ ${dw >= 0 ? '+' : ''}${dw}, ${dh >= 0 ? '+' : ''}${dh})`;
+  }
+  if (clientX != null) {
+    hud.style.left = (clientX + 14) + 'px';
+    hud.style.top = (clientY + 14) + 'px';
+    hud.style.display = '';
+  }
+}
+function hideHud() {
+  const hud = document.getElementById('__nx_hud__');
+  if (hud) hud.style.display = 'none';
+}
+
+// ----- 인라인 텍스트 편집 -----
+let inlineEditEl = null;
+let inlineEditOriginal = null;
+function startInlineText(el) {
+  if (inlineEditEl) commitInlineText();
+  inlineEditEl = el;
+  inlineEditOriginal = el.textContent;
+  el.contentEditable = 'true';
+  el.style.outline = '2px solid #4af';
+  el.focus();
+  // select all
+  const r = document.createRange(); r.selectNodeContents(el);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  el.addEventListener('blur', commitInlineText, { once: true });
+  el.addEventListener('keydown', inlineKeyHandler);
+}
+function inlineKeyHandler(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); inlineEditEl?.blur(); }
+  else if (e.key === 'Escape') { e.preventDefault(); cancelInlineText(); }
+}
+function commitInlineText() {
+  if (!inlineEditEl) return;
+  const el = inlineEditEl;
+  el.contentEditable = 'false';
+  el.style.outline = '';
+  el.removeEventListener('keydown', inlineKeyHandler);
+  const newText = el.textContent;
+  if (newText !== inlineEditOriginal) {
+    setPendingForEl(el, { text: newText });
+  }
+  inlineEditEl = null;
+  inlineEditOriginal = null;
+  const root = document.getElementById('__nx_select_root__');
+  if (root) root.style.display = '';
+  drawSelectionLayer();
+}
+function cancelInlineText() {
+  if (!inlineEditEl) return;
+  inlineEditEl.textContent = inlineEditOriginal;
+  inlineEditEl.contentEditable = 'false';
+  inlineEditEl.style.outline = '';
+  inlineEditEl.removeEventListener('keydown', inlineKeyHandler);
+  inlineEditEl = null;
+  inlineEditOriginal = null;
+  const root = document.getElementById('__nx_select_root__');
+  if (root) root.style.display = '';
+}
+
+// ----- 그리드 오버레이 -----
+function drawGrid() {
+  const stageInner = $('stage-inner');
+  let g = document.getElementById('__nx_grid__');
+  if (g) g.remove();
+  if (!gridOn) return;
+  const dev = DEVICES[store.device];
+  const w = dev.canvas.w, h = dev.canvas.h;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.id = '__nx_grid__';
+  svg.setAttribute('width', String(w));
+  svg.setAttribute('height', String(h));
+  svg.style.transform = 'scale(' + store.zoom + ')';
+  svg.style.transformOrigin = 'top left';
+  svg.style.left = (mountRect().left - $('stage').getBoundingClientRect().left) + 'px';
+  svg.style.top = (mountRect().top - $('stage').getBoundingClientRect().top) + 'px';
+  svg.style.position = 'absolute';
+  // 10px dot
+  for (let x = 0; x <= w; x += 10) {
+    for (let y = 0; y <= h; y += 10) {
+      if (x % 50 === 0 && y % 50 === 0) continue;
+      const c = document.createElementNS(svgNS, 'circle');
+      c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', .5);
+      c.setAttribute('fill', '#406080');
+      svg.appendChild(c);
+    }
+  }
+  // 50px lines
+  for (let x = 50; x < w; x += 50) {
+    const isHundred = x % 100 === 0;
+    const l = document.createElementNS(svgNS, 'line');
+    l.setAttribute('x1', x); l.setAttribute('y1', 0); l.setAttribute('x2', x); l.setAttribute('y2', h);
+    l.setAttribute('stroke', isHundred ? '#406080' : '#283848');
+    l.setAttribute('stroke-width', isHundred ? .5 : .3);
+    svg.appendChild(l);
+  }
+  for (let y = 50; y < h; y += 50) {
+    const isHundred = y % 100 === 0;
+    const l = document.createElementNS(svgNS, 'line');
+    l.setAttribute('x1', 0); l.setAttribute('y1', y); l.setAttribute('x2', w); l.setAttribute('y2', y);
+    l.setAttribute('stroke', isHundred ? '#406080' : '#283848');
+    l.setAttribute('stroke-width', isHundred ? .5 : .3);
+    svg.appendChild(l);
+  }
+  // border
+  const border = document.createElementNS(svgNS, 'rect');
+  border.setAttribute('x', 0); border.setAttribute('y', 0);
+  border.setAttribute('width', w); border.setAttribute('height', h);
+  border.setAttribute('stroke', '#5a8aaa'); border.setAttribute('stroke-width', .5);
+  border.setAttribute('fill', 'none');
+  svg.appendChild(border);
+  stageInner.appendChild(svg);
+}
+
+// ----- APPLY / DISCARD -----
+async function applyPending() {
+  if (pendingEdits.size === 0) return;
+  // 파일별로 그루핑 (요소마다 다른 JSX 파일일 수 있음 — guiId 가 file 정보 가짐)
+  const byPath = new Map();
+  for (const [, ch] of pendingEdits.entries()) {
+    const path = ch.path || DEVICE_SRC[store.device];
+    // selector 는 nxName 이 있으면 그것을, 없으면 guiId 사용 (서버는 nxName 우선)
+    const selector = {};
+    if (ch.selector?.nxName) selector.nxName = ch.selector.nxName;
+    else if (ch.selector?.guiId) selector.guiId = ch.selector.guiId;
+    const arr = byPath.get(path) || [];
+    if (ch.style) arr.push({ kind: 'style', selector, set: ch.style });
+    if (ch.text !== undefined) arr.push({ kind: 'text', selector, text: ch.text });
+    if (ch.attrs) {
+      for (const [name, value] of Object.entries(ch.attrs)) {
+        arr.push({ kind: 'attr', selector, name, value });
+      }
+    }
+    byPath.set(path, arr);
+  }
+  const allWarnings = [];
+  for (const [path, edits] of byPath.entries()) {
+    try {
+      const r = await fetch('/files/patch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path, edits }),
+      });
+      const j = await r.json();
+      if (!r.ok) { alert('patch 실패: ' + (j.error || r.status)); return; }
+      if (j.warnings?.length) allWarnings.push(...j.warnings.map(w => path + ' — ' + w));
+      if (j.changed) {
+        const w = await fetch('/files/write', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path, content: j.content }),
+        });
+        if (!w.ok) { alert('write 실패: ' + path); return; }
+      }
+    } catch (e) {
+      alert('패치 중 오류: ' + e.message);
+      return;
+    }
+  }
+  if (allWarnings.length) {
+    console.warn('GUI patch warnings:', allWarnings);
+    alert('일부 변경은 적용 안 됨 (콘솔 참조):\n' + allWarnings.slice(0, 5).join('\n'));
+  }
+  pendingEdits.clear();
+  // 페이지 리로드 (localStorage 가 device/state/props 복원)
+  location.reload();
+}
+function discardPending() {
+  if (pendingEdits.size === 0) return;
+  pendingEdits.clear();
+  renderApplyBtn();
+  // DOM 도 원복하려면 페이지 리로드 (편한 path)
+  location.reload();
+}
+
+// ----- 키보드 -----
+function setupGuiKeys() {
+  window.addEventListener('keydown', e => {
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.target && e.target.isContentEditable) return;
+    const k = e.key;
+    if (k === 'Escape') {
+      if (dragSession) { /* 진행 중 드래그는 단순 종료. 원복은 reload 로. */ return; }
+      if (inlineEditEl) { cancelInlineText(); return; }
+      if (selection) deselect();
+      return;
+    }
+    if (k === 'g' || k === 'G') {
+      if (!e.metaKey && !e.ctrlKey) {
+        gridOn = !gridOn;
+        $('grid-btn').classList.toggle('on', gridOn);
+        drawGrid();
+        e.preventDefault();
+      }
+      return;
+    }
+    // 화살표 nudge — 선택 요소 한정
+    if (selection && selection.edit.canMove && /^Arrow(Up|Down|Left|Right)$/.test(k)) {
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 1;
+      const r = elementCanvasRect(selection.el);
+      const nx = { ...r };
+      if (k === 'ArrowUp') nx.top = r.top - step;
+      else if (k === 'ArrowDown') nx.top = r.top + step;
+      else if (k === 'ArrowLeft') nx.left = r.left - step;
+      else if (k === 'ArrowRight') nx.left = r.left + step;
+      selection.el.style.left = nx.left + 'px';
+      selection.el.style.top = nx.top + 'px';
+      drawSelectionLayer();
+      const change = {};
+      if (nx.left !== r.left) change.left = nx.left;
+      if (nx.top !== r.top) change.top = nx.top;
+      setPendingForEl(selection.el, { style: change });
+      renderInspector();
+    }
+  });
+}
+
+// ---------------- Editor ----------------
+let editorCM = null;
+let editorState = {
+  files: [],         // [{ path, size, ext }]
+  current: null,     // { path, content, mtimeMs }
+  dirty: false,
+  saving: false,
+};
+
+const EDIT_PERSIST_KEY = 'nx-playground-editor-v1';
+
+function modeFor(ext) {
+  if (ext === '.jsx' || ext === '.js' || ext === '.mjs') return { name: 'jsx', json: false };
+  if (ext === '.css') return 'css';
+  if (ext === '.html') return 'htmlmixed';
+  return 'text/plain';
+}
+
+function setEditorStatus(text, cls = '') {
+  const el = $('editor-status');
+  el.className = 'status ' + cls;
+  el.textContent = text;
+}
+
+async function loadFileList() {
+  const r = await fetch('/files/list');
+  if (!r.ok) throw new Error('list failed: ' + r.status);
+  const j = await r.json();
+  editorState.files = j.files;
+
+  const sel = $('editor-file');
+  sel.innerHTML = '';
+  // 디바이스 우선 정렬: design-src/has3 의 .jsx · .fsm.js · .css 가 위로
+  const sorted = [...editorState.files].sort((a, b) => {
+    const score = f => {
+      if (f.path.includes('_design-src/has3/') && f.ext === '.jsx') return 0;
+      if (f.path.endsWith('.fsm.js')) return 1;
+      if (f.path.includes('_design-src/has3/') && f.ext === '.css') return 2;
+      if (f.path.endsWith('.html')) return 3;
+      return 9;
+    };
+    return score(a) - score(b) || a.path.localeCompare(b.path);
+  });
+  for (const f of sorted) {
+    const opt = document.createElement('option');
+    opt.value = f.path;
+    opt.textContent = f.path + '   (' + (f.size / 1024).toFixed(1) + 'KB)';
+    sel.appendChild(opt);
+  }
+}
+
+async function loadFile(relPath) {
+  setEditorStatus('loading...', '');
+  const r = await fetch('/files/read?path=' + encodeURIComponent(relPath));
+  if (!r.ok) {
+    setEditorStatus('load failed: ' + r.status, 'error');
+    return;
+  }
+  const j = await r.json();
+  editorState.current = { path: j.path, content: j.content, mtimeMs: j.mtimeMs };
+  editorState.dirty = false;
+
+  const ext = '.' + (j.path.split('.').pop() || '');
+  editorCM.setOption('mode', modeFor(ext));
+  editorCM.setValue(j.content);
+  editorCM.clearHistory();
+  editorCM.focus();
+  setEditorStatus('loaded · ' + j.path, '');
+  // last-opened 기억
+  try { localStorage.setItem(EDIT_PERSIST_KEY, j.path); } catch {}
+}
+
+async function saveCurrent() {
+  if (!editorState.current || editorState.saving) return;
+  editorState.saving = true;
+  setEditorStatus('saving...', 'saving');
+  const content = editorCM.getValue();
+  try {
+    const r = await fetch('/files/write', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: editorState.current.path, content }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('http ' + r.status));
+    editorState.current.content = content;
+    editorState.current.mtimeMs = j.mtimeMs;
+    editorState.dirty = false;
+    setEditorStatus('saved · reloading...', 'saved');
+    // 저장 후 페이지 리로드 → JSX/FSM 재실행, localStorage 가 device/state/props 유지
+    setTimeout(() => location.reload(), 250);
+  } catch (e) {
+    setEditorStatus('save failed: ' + e.message, 'error');
+  } finally {
+    editorState.saving = false;
+  }
+}
+
+function revertCurrent() {
+  if (!editorState.current) return;
+  editorCM.setValue(editorState.current.content);
+  editorState.dirty = false;
+  setEditorStatus('reverted', '');
+}
+
+function openEditor() {
+  $('editor-overlay').classList.add('on');
+  if (!editorCM) {
+    editorCM = CodeMirror.fromTextArea($('editor-textarea'), {
+      lineNumbers: true,
+      theme: 'material-darker',
+      mode: { name: 'jsx', json: false },
+      indentUnit: 2,
+      tabSize: 2,
+      matchBrackets: true,
+      autoCloseBrackets: true,
+      lineWrapping: false,
+      extraKeys: {
+        'Ctrl-S': () => saveCurrent(),
+        'Cmd-S': () => saveCurrent(),
+      },
+    });
+    editorCM.on('change', () => {
+      if (!editorState.current) return;
+      const same = editorCM.getValue() === editorState.current.content;
+      editorState.dirty = !same;
+      if (!same) setEditorStatus('● modified', 'dirty');
+      else setEditorStatus('clean', '');
+    });
+  }
+  // 레이아웃 후 refresh 안 하면 빈 영역 보임
+  requestAnimationFrame(() => editorCM.refresh());
+
+  loadFileList().then(() => {
+    let target = null;
+    try { target = localStorage.getItem(EDIT_PERSIST_KEY); } catch {}
+    // 마지막 연 파일이 목록에 있으면 재오픈, 없으면 현재 디바이스 JSX 우선
+    const has = p => editorState.files.some(f => f.path === p);
+    if (!has(target)) {
+      const dev = DEVICES[store.device];
+      const want = 'v6/_design-src/has3/' + dev.componentGlobal + '.jsx';
+      target = has(want) ? want : (editorState.files[0]?.path);
+    }
+    if (target) {
+      $('editor-file').value = target;
+      loadFile(target);
+    }
+  }).catch(e => setEditorStatus('list failed: ' + e.message, 'error'));
+}
+
+function closeEditor() {
+  if (editorState.dirty && !confirm('저장 안 한 변경이 있습니다. 닫을까요?')) return;
+  $('editor-overlay').classList.remove('on');
+}
+
+function startApp() {
+  renderDeviceSelect();
+  $('overlay-btn').onclick = () => { store.overlay = !store.overlay; persist(); renderHeader(); drawOverlay(); };
+  $('labels-btn').onclick = () => { store.labels = !store.labels; persist(); renderHeader(); drawOverlay(); };
+  $('grid-btn').onclick = () => { gridOn = !gridOn; $('grid-btn').classList.toggle('on', gridOn); drawGrid(); };
+  $('reset-btn').onclick = resetCurrent;
+  $('edit-btn').onclick = openEditor;
+  $('apply-btn').onclick = applyPending;
+  $('discard-btn').onclick = discardPending;
+  setupStagePointer();
+  setupSelectionDrag();
+  setupGuiKeys();
+  setupFsmForms();
+  renderApplyBtn();
+  $('editor-close').onclick = closeEditor;
+  $('editor-save').onclick = saveCurrent;
+  $('editor-revert').onclick = revertCurrent;
+  $('nf-close').onclick = closeNumberFrames;
+  $('nf-lb').onclick = closeNfLightbox;
+  $('editor-file').onchange = e => {
+    if (editorState.dirty && !confirm('저장 안 한 변경이 있습니다. 다른 파일로 이동할까요?')) {
+      e.target.value = editorState.current.path;
+      return;
+    }
+    loadFile(e.target.value);
+  };
+  // ESC / Ctrl+S — 편집기 열린 동안만
+  window.addEventListener('keydown', e => {
+    const editorOpen = $('editor-overlay').classList.contains('on');
+    const nfLbOpen = $('nf-lb').classList.contains('on');
+    const nfOpen = $('nf-overlay').classList.contains('on');
+    if (nfLbOpen && e.key === 'Escape') { e.preventDefault(); closeNfLightbox(); return; }
+    if (nfOpen && e.key === 'Escape') { e.preventDefault(); closeNumberFrames(); return; }
+    if (editorOpen) {
+      if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault(); saveCurrent();
+      }
+    } else if (!/input|textarea|select/i.test((e.target?.tagName) || '')) {
+      if (e.key.toLowerCase() === 'e') { e.preventDefault(); openEditor(); }
+    }
+  });
+  setupZoom();
+  setupKeys();
+  window.addEventListener('resize', () => requestAnimationFrame(() => {
+    drawOverlay();
+    drawSelectionLayer();
+    drawGrid();
+  }));
+  // 닫기 전 더티 경고
+  window.addEventListener('beforeunload', e => {
+    if (editorState.dirty && !editorState.saving) {
+      e.preventDefault(); e.returnValue = '';
+    }
+  });
+  renderAll();
+}
+
+bootWhenReady();
+</script>
+</body>
+</html>

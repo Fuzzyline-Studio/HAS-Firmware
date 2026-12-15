@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Nextion Exporter — Live</title>
+<style>
+  :root {
+    --bg:       #0a0e1a;
+    --panel:    #121828;
+    --panel-alt:#1a2138;
+    --panel-hi: #222b45;
+    --text:     #e8ecf1;
+    --muted:    #6b7590;
+    --accent:   #00ffaa;
+    --accent-dim:#00805a;
+    --warn:     #ffb74d;
+    --err:      #ff5370;
+    --info:     #64b5f6;
+    --border:   #2a3349;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'SF Pro Display', 'Pretendard', -apple-system, system-ui, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text);
+    display: grid; grid-template-rows: 56px 1fr;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  a { color: var(--info); }
+
+  /* ---------- Header ---------- */
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px; gap: 16px;
+  }
+  h1 {
+    font-size: 13px; font-weight: 700; letter-spacing: 2px;
+    color: var(--muted);
+  }
+  h1 .accent { color: var(--accent); }
+
+  .pill {
+    padding: 3px 10px; border-radius: 12px; font-size: 11px;
+    background: var(--panel-alt); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .pill.active { color: var(--accent); border-color: var(--accent-dim); }
+  .pill.done { color: var(--muted); }
+  .pill.err { color: var(--err); border-color: var(--err); }
+
+  .progress-bar {
+    flex: 1; max-width: 280px; height: 4px;
+    background: var(--panel-alt); border-radius: 2px; overflow: hidden;
+  }
+  .progress-bar .fill {
+    height: 100%; background: var(--accent); width: 0%;
+    transition: width 0.25s ease-out;
+  }
+
+  .summary { font-size: 12px; color: var(--muted); flex: 1; text-align: right; }
+  .summary .n { color: var(--text); font-weight: 600; }
+  .summary .sep { margin: 0 8px; color: var(--border); }
+
+  .dc-banner {
+    background: var(--err); color: #000;
+    padding: 4px 12px; font-size: 11px; font-weight: 600;
+    border-radius: 4px;
+    display: none;
+  }
+  .dc-banner.show { display: inline-block; }
+
+  /* ---------- Main layout ---------- */
+  main { display: grid; grid-template-columns: 280px 1fr; overflow: hidden; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    background: var(--panel); border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 8px 0;
+  }
+  .sidebar-section {
+    padding: 6px 16px; font-size: 10px; letter-spacing: 2px;
+    color: var(--muted); text-transform: uppercase; margin-top: 8px;
+  }
+  .file-item {
+    padding: 9px 16px; cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background 0.1s;
+  }
+  .file-item:hover { background: var(--panel-alt); }
+  .file-item.active { background: var(--panel-alt); border-left-color: var(--accent); }
+  .file-item .icon { display: inline-block; width: 14px; margin-right: 6px; }
+  .file-item .name { font-size: 12px; font-weight: 500; vertical-align: middle; }
+  .file-item .stats {
+    font-size: 10px; color: var(--muted); margin-top: 3px; margin-left: 20px;
+  }
+  .file-item.pending .icon { color: var(--muted); }
+  .file-item.pending .icon::before { content: '○'; }
+  .file-item.processing .icon { color: var(--accent); animation: pulse 1s ease-in-out infinite; }
+  .file-item.processing .icon::before { content: '●'; }
+  .file-item.done .icon { color: var(--accent); }
+  .file-item.done .icon::before { content: '✓'; }
+  .file-item.error .icon { color: var(--err); }
+  .file-item.error .icon::before { content: '✗'; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+
+  /* ---------- Content ---------- */
+  .content { overflow-y: auto; padding: 24px 32px; }
+  .section { margin-bottom: 28px; }
+  .section-title {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted);
+    margin-bottom: 10px; text-transform: uppercase; font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .count {
+    background: var(--panel-alt); padding: 1px 8px; border-radius: 8px;
+    font-size: 10px; color: var(--text);
+  }
+  .file-header {
+    font-size: 16px; font-weight: 600; margin-bottom: 4px;
+    font-family: 'SF Mono', 'Menlo', monospace;
+  }
+  .file-header .canvas { font-size: 12px; color: var(--muted); margin-left: 8px; }
+
+  .empty-state {
+    text-align: center; color: var(--muted); padding: 60px 20px;
+    font-size: 13px;
+  }
+  .empty-state .kbd {
+    background: var(--panel-alt); padding: 2px 8px; border-radius: 3px;
+    border: 1px solid var(--border); font-family: monospace;
+  }
+
+  /* ---------- Exports grid ---------- */
+  .exports-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .export-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px; font-size: 11px; overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .export-card.processing { border-color: var(--accent-dim); }
+  .export-card.error { border-color: var(--err); }
+  .thumb {
+    display: block; width: 100%; height: 130px;
+    object-fit: contain; background: #000; border-radius: 4px;
+    margin-bottom: 6px;
+  }
+  .thumb.ph {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 10px; letter-spacing: 1px;
+  }
+  .export-card .name {
+    font-weight: 600; font-size: 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: 'SF Mono', 'Menlo', monospace;
+  }
+  .export-card .meta { color: var(--muted); margin-top: 2px; font-size: 10px; }
+  .badges { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
+  .badge {
+    display: inline-block; padding: 1px 5px; border-radius: 3px;
+    font-size: 9px; letter-spacing: 1px; font-weight: 600;
+    text-transform: uppercase;
+  }
+  .badge.auto { background: #3d5afe20; color: #8c9eff; }
+  .badge.type-jpg { background: #3d5afe33; color: #8c9eff; }
+  .badge.type-gif { background: #e91e6333; color: #ff80ab; }
+  .badge.type-anim { background: #9c27b033; color: #ce93d8; }
+  .badge.type-button { background: #00acc133; color: #4dd0e1; }
+  .badge.type-number { background: #8bc34a33; color: #c5e1a5; }
+  .badge.type-font { background: #ff980033; color: #ffb74d; }
+  .badge.lang-ko { background: #ff408133; color: #ff8aad; border: 1px solid #ff408155; }
+  .badge.lang-en { background: #40c4ff33; color: #80deea; border: 1px solid #40c4ff55; }
+
+  /* ---------- Lang pair row (ko/en side-by-side within one card) ---------- */
+  .lang-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .lang-row .lang-cell {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .lang-row .lang-cell .lang-tag {
+    font-size: 9px; letter-spacing: 2px; font-weight: 700;
+    padding: 2px 6px; border-radius: 3px; align-self: flex-start;
+    text-transform: uppercase;
+  }
+  .lang-row .lang-cell .lang-tag.ko { background: #ff408122; color: #ff8aad; }
+  .lang-row .lang-cell .lang-tag.en { background: #40c4ff22; color: #80deea; }
+  .lang-row .lang-cell .thumb { height: 110px; margin-bottom: 0; }
+  .lang-row .lang-cell .thumb-wrap { position: relative; }
+
+  /* ---------- Compare 3-up ---------- */
+  .compare-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-top: 10px;
+  }
+  .compare-cell {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px;
+  }
+  .compare-cell .label {
+    font-size: 10px; color: var(--muted);
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .compare-cell img {
+    width: 100%; display: block; border-radius: 4px;
+    max-height: 420px; object-fit: contain; background: #000;
+  }
+  .diff-stat {
+    display: inline-block; padding: 4px 12px; border-radius: 4px;
+    background: var(--panel-alt); font-size: 12px; font-weight: 600;
+    font-family: 'SF Mono', 'Menlo', monospace;
+  }
+  .diff-stat.good { color: var(--accent); }
+  .diff-stat.warn { color: var(--warn); }
+  .diff-stat.bad { color: var(--err); }
+
+  /* ---------- Lists ---------- */
+  .list { list-style: none; }
+  .list li {
+    padding: 8px 12px; background: var(--panel);
+    margin-bottom: 6px; border-radius: 4px; font-size: 12px;
+    border-left: 3px solid var(--border);
+    font-family: 'SF Mono', 'Menlo', monospace;
+  }
+  .list li.warn { border-left-color: var(--warn); }
+  .list li.err { border-left-color: var(--err); color: #ffb4b4; }
+  .list .scope {
+    display: inline-block; text-transform: uppercase; font-size: 9px;
+    color: var(--muted); margin-right: 10px; letter-spacing: 1.2px;
+  }
+  .list .name {
+    color: var(--info); margin-right: 8px;
+  }
+
+  .font-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 12px 16px; font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .font-card .head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .font-card .family {
+    font-weight: 700; font-size: 14px;
+    font-family: 'SF Mono', 'Menlo', monospace;
+  }
+  .font-card .meta { color: var(--muted); font-size: 11px; }
+  .font-card .sample {
+    padding: 10px 14px; background: #000; border-radius: 4px; margin: 8px 0;
+    text-align: center; font-size: 22px;
+  }
+  .font-card .suggestion {
+    font-size: 11px; color: var(--muted); white-space: pre-line;
+    padding: 8px; background: var(--panel-alt); border-radius: 4px;
+  }
+  .font-card .lost-effects {
+    color: var(--warn); font-size: 11px; margin-top: 4px;
+  }
+
+  .log-live {
+    position: fixed; bottom: 0; left: 280px; right: 0; height: 120px;
+    background: #000; color: #9ea; border-top: 1px solid var(--border);
+    padding: 8px 16px; font-family: 'SF Mono', monospace; font-size: 11px;
+    overflow-y: auto; transition: transform 0.2s;
+    display: none;
+  }
+  .log-live.show { display: block; }
+  .log-toggle {
+    position: fixed; bottom: 12px; right: 16px;
+    background: var(--panel-alt); border: 1px solid var(--border);
+    color: var(--text); padding: 6px 12px; border-radius: 4px;
+    cursor: pointer; font-size: 11px; z-index: 10;
+  }
+  .log-toggle:hover { background: var(--panel-hi); }
+
+  /* ---------- Anim playback modal ---------- */
+  .export-card.clickable { cursor: pointer; }
+  .export-card.clickable:hover { border-color: var(--accent-dim); }
+  .anim-play-hint {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--accent);
+    background: rgba(0, 0, 0, 0.4);
+    opacity: 0; transition: opacity 0.12s;
+    pointer-events: none;
+    letter-spacing: 2px; font-weight: 600;
+  }
+  .thumb-wrap { position: relative; }
+  .export-card.clickable:hover .anim-play-hint { opacity: 1; }
+  .lang-cell[data-anim-target]:hover .anim-play-hint { opacity: 1; }
+  .lang-cell[data-anim-target]:hover .thumb { outline: 1px solid var(--accent-dim); }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal[hidden] { display: none; }
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.78);
+  }
+  .modal-card {
+    position: relative; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    width: min(920px, 92vw); max-height: 90vh;
+    display: flex; flex-direction: column;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+  }
+  .modal-head {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .modal-title {
+    flex: 1; font-family: 'SF Mono', 'Menlo', monospace;
+    font-size: 14px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .modal-title .muted { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .modal-controls { display: flex; gap: 8px; align-items: center; }
+  .modal-controls button {
+    background: var(--panel-alt); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 12px; border-radius: 4px;
+    cursor: pointer; font-size: 11px; letter-spacing: 1px;
+  }
+  .modal-controls button:hover { background: var(--panel-hi); }
+  .modal-controls button.close { padding: 5px 10px; font-size: 14px; line-height: 1; }
+  .modal-body {
+    padding: 20px; overflow-y: auto;
+    display: grid; grid-template-columns: 1fr 320px; gap: 20px;
+  }
+  @media (max-width: 700px) {
+    .modal-body { grid-template-columns: 1fr; }
+  }
+  .modal-player-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .modal-player {
+    display: block; max-width: 100%; max-height: 520px;
+    object-fit: contain; background: #000; border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .modal-scrub {
+    width: 100%; height: 6px; appearance: none;
+    background: var(--panel-alt); border-radius: 3px; outline: none;
+  }
+  .modal-scrub::-webkit-slider-thumb {
+    appearance: none; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+  }
+  .modal-meta {
+    color: var(--muted); font-size: 12px;
+    font-family: 'SF Mono', 'Menlo', monospace; letter-spacing: 0.5px;
+  }
+  .modal-frames {
+    list-style: none; overflow-y: auto; max-height: 520px;
+    font-size: 11px; font-family: 'SF Mono', 'Menlo', monospace;
+    background: var(--panel-alt); padding: 6px; border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .modal-frames li {
+    padding: 4px 8px; color: var(--muted);
+    display: flex; justify-content: space-between; gap: 6px;
+    border-radius: 3px;
+    transition: background 0.08s, color 0.08s;
+  }
+  .modal-frames li .fname {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .modal-frames li:hover { background: var(--panel-hi); color: var(--text); cursor: pointer; }
+  .modal-frames li.active {
+    color: var(--accent); background: rgba(0, 255, 170, 0.1);
+    border-left: 2px solid var(--accent);
+  }
+  .modal-frames li a {
+    color: var(--info); text-decoration: none; flex-shrink: 0;
+  }
+  .modal-frames li a:hover { text-decoration: underline; }
+
+  /* scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--panel-alt); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--panel-hi); }
+
+  /* ---------- FSM Simulator ---------- */
+  .fsm-sim { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .fsm-sim-header {
+    background: var(--panel-alt); padding: 8px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase;
+  }
+  .fsm-sim-header .fsm-links { margin-left: auto; display: flex; gap: 10px; }
+  .fsm-sim-header .fsm-links a { font-size: 11px; letter-spacing: 0; color: var(--info); }
+  .fsm-body { padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .fsm-state-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 16px;
+  }
+  .fsm-state-label { font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 6px; }
+  .fsm-state-name {
+    font-family: 'SF Mono','Menlo',monospace; font-size: 18px; font-weight: 700;
+    color: var(--accent); letter-spacing: .02em;
+  }
+  .fsm-state-slots {
+    margin-top: 8px; font-size: 10px; color: var(--muted); line-height: 1.6;
+  }
+  .fsm-state-slots .slot { color: var(--text); font-family: 'SF Mono','Menlo',monospace; font-size: 10px; }
+  .fsm-events { display: flex; flex-direction: column; gap: 6px; }
+  .fsm-event-btn {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+    padding: 7px 12px; text-align: left; cursor: pointer;
+    font-family: 'SF Mono','Menlo',monospace; font-size: 11px; color: var(--text);
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .fsm-event-btn:hover:not(:disabled) { background: var(--panel-hi); border-color: var(--accent-dim); color: var(--accent); }
+  .fsm-event-btn:disabled { opacity: 0.35; cursor: default; }
+  .fsm-event-btn .fsm-evt-arrow { color: var(--muted); font-size: 10px; margin: 0 4px; }
+  .fsm-log { grid-column: 1 / -1; max-height: 120px; overflow-y: auto; }
+  .fsm-log-row { font-size: 11px; padding: 3px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
+  .fsm-log-row:last-child { border-bottom: none; }
+  .fsm-log-row .ts { color: var(--muted); font-size: 10px; flex-shrink: 0; }
+  .fsm-log-row .ev { color: var(--accent); font-family: 'SF Mono','Menlo',monospace; }
+  .fsm-log-row .arrow { color: var(--muted); }
+  .fsm-log-row .from { color: var(--muted); font-family: 'SF Mono','Menlo',monospace; }
+  .fsm-log-row .to { color: var(--text); font-family: 'SF Mono','Menlo',monospace; }
+  .fsm-reset-btn {
+    margin-left: auto; background: none; border: 1px solid var(--border); border-radius: 4px;
+    padding: 2px 8px; font-size: 10px; color: var(--muted); cursor: pointer;
+  }
+  .fsm-reset-btn:hover { color: var(--text); border-color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>NEXTION <span class="accent">LIVE</span></h1>
+  <span id="pill" class="pill">waiting</span>
+  <div class="progress-bar"><div class="fill" id="bar"></div></div>
+  <span id="dc" class="dc-banner">disconnected — 재연결 시도 중...</span>
+  <span id="summary" class="summary"></span>
+</header>
+<main>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section">Files</div>
+    <div id="file-list"></div>
+  </aside>
+  <section class="content" id="content">
+    <div class="empty-state">
+      파이프라인이 시작되면 결과가 여기에 표시됩니다.<br><br>
+      터미널에서 <span class="kbd">npm run export -- --ui</span> 실행 중?
+    </div>
+  </section>
+</main>
+<button class="log-toggle" id="log-toggle">console</button>
+<pre class="log-live" id="log-live"></pre>
+
+<div class="modal" id="anim-modal" hidden>
+  <div class="modal-backdrop" id="anim-modal-backdrop"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="modal-title" id="anim-modal-title"></span>
+      <div class="modal-controls">
+        <button id="anim-modal-pause" title="재생/정지">⏸ pause</button>
+        <button class="close" id="anim-modal-close" title="닫기">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-player-wrap">
+        <img class="modal-player" id="anim-modal-img" alt="anim preview">
+        <input class="modal-scrub" id="anim-modal-scrub" type="range" min="0" max="0" step="1" value="0">
+        <div class="modal-meta" id="anim-modal-meta"></div>
+      </div>
+      <ul class="modal-frames" id="anim-modal-frames"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- State ----------
+  const state = {
+    sessionId: null,
+    startedAt: null,
+    pipelineStart: null,
+    pipelineDone: false,
+    totalFiles: 0,
+    doneFiles: 0,
+    activeFile: null,
+    files: new Map(),       // source_file -> FileState
+    warnings: [],
+    errors: [],
+    fontsCopied: [],
+    reportPath: null,
+    setupIndexPath: null,
+    setupDocs: [],
+    fsmByFile: new Map(),   // source_file -> { fsm, mdPath, jsonPath }
+    fsmSim: new Map(),      // source_file -> { current, log: [] }
+  };
+
+  /** FileState shape:
+   * {
+   *   source_file, index, total,
+   *   status: 'pending'|'processing'|'done'|'error',
+   *   canvas: {w,h} | null,
+   *   langAware: bool,
+   *   langs: string[],                    // 페이지가 선언한 언어 목록 ('ko','en' 등)
+   *   targets: Map<key, TargetState>,     // key = `${name}\0${lang||''}`
+   *   fontCandidates: [],                 // { name, lang, font, suggestion }
+   *   compareByLang: Map<lang, Compare>,  // key = lang || ''
+   *   originalByLang: Map<lang, path>,    // key = lang || ''
+   *   startedAt, endedAt,
+   * }
+   *
+   * TargetState: {
+   *   name, lang, type, size, auto, selector,
+   *   status: 'pending'|'processing'|'done'|'error',
+   *   out?, bytes?, error?,
+   *   progress?: {current, total},
+   * }
+   */
+
+  function ensureFile(source_file) {
+    let f = state.files.get(source_file);
+    if (!f) {
+      f = {
+        source_file,
+        index: null, total: null,
+        status: 'pending',
+        canvas: null,
+        langAware: false,
+        langs: [],
+        targets: new Map(),
+        fontCandidates: [],
+        compareByLang: new Map(),
+        originalByLang: new Map(),
+        startedAt: null, endedAt: null,
+      };
+      state.files.set(source_file, f);
+    }
+    return f;
+  }
+
+  function tKey(name, lang) { return `${name}\x00${lang || ''}`; }
+  function langKey(lang) { return lang || ''; }
+
+  function ensureTarget(f, name, lang) {
+    const key = tKey(name, lang);
+    let t = f.targets.get(key);
+    if (!t) {
+      t = { name, lang: lang || null, type: null, size: null, auto: false, status: 'pending' };
+      f.targets.set(key, t);
+    }
+    return t;
+  }
+
+  // ---------- Event handlers ----------
+  const handlers = {
+    'server:hello': (e) => {
+      state.sessionId = e.sessionId;
+      state.startedAt = e.startedAt;
+      if (e.snapshot) {
+        // Not used yet — live stream covers it via ring buffer replay.
+      }
+    },
+    'pipeline:start': (e) => {
+      state.pipelineStart = e.ts;
+      state.pipelineDone = false;
+      state.totalFiles = (e.files || []).length;
+      state.doneFiles = 0;
+      for (const f of e.files || []) ensureFile(f);
+      if (!state.activeFile && e.files && e.files.length) {
+        state.activeFile = e.files[0];
+      }
+      renderAll();
+    },
+    'file:start': (e) => {
+      const f = ensureFile(e.source_file);
+      f.status = 'processing';
+      f.index = e.index; f.total = e.total;
+      f.startedAt = e.ts;
+      if (!state.activeFile) state.activeFile = e.source_file;
+      renderAll();
+    },
+    'file:langs': (e) => {
+      const f = ensureFile(e.source_file);
+      f.langAware = !!e.lang_aware;
+      f.langs = Array.isArray(e.langs) ? e.langs.slice() : [];
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'file:canvas': (e) => {
+      const f = ensureFile(e.source_file);
+      f.canvas = e.canvas;
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'file:targets': (e) => {
+      const f = ensureFile(e.source_file);
+      for (const t of e.targets || []) {
+        const tgt = ensureTarget(f, t.name, e.lang);
+        tgt.type = t.type; tgt.size = t.size; tgt.auto = !!t.auto;
+        tgt.selector = t.selector;
+      }
+      renderSidebar();
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'file:originalCaptured': (e) => {
+      const f = ensureFile(e.source_file);
+      f.originalByLang.set(langKey(e.lang), e.path);
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'target:start': (e) => {
+      const f = ensureFile(e.source_file);
+      const t = ensureTarget(f, e.name, e.lang);
+      t.type = e.type || t.type;
+      t.status = 'processing';
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'target:done': (e) => {
+      const f = ensureFile(e.source_file);
+      const t = ensureTarget(f, e.name, e.lang);
+      t.status = 'done';
+      t.type = e.type || t.type;
+      t.out = e.out;
+      t.bytes = e.bytes;
+      t.size = e.size || t.size;
+      t.auto = !!e.auto;
+      if (e.frames) t.frames = e.frames;
+      if (e.frame_count) t.frame_count = e.frame_count;
+      if (e.fps) t.fps = e.fps;
+      if (e.duration) t.duration = e.duration;
+      if (e.promoted_from) t.promoted_from = e.promoted_from;
+      if (state.activeFile === e.source_file) renderContent();
+      renderSidebar();
+    },
+    'target:error': (e) => {
+      const f = ensureFile(e.source_file);
+      const t = ensureTarget(f, e.name, e.lang);
+      t.status = 'error';
+      t.error = e.msg;
+      if (state.activeFile === e.source_file) renderContent();
+      renderSidebar();
+    },
+    'gif:frame': (e) => {
+      const f = ensureFile(e.source_file);
+      const t = ensureTarget(f, e.name, e.lang);
+      t.progress = { current: e.current, total: e.total };
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'anim:frame': (e) => {
+      const f = ensureFile(e.source_file);
+      const t = ensureTarget(f, e.name, e.lang);
+      t.progress = { current: e.current, total: e.total };
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'number:progress': (e) => {
+      const f = ensureFile(e.source_file);
+      const t = ensureTarget(f, e.name, e.lang);
+      t.progress = { current: e.current, total: e.total, value: e.value };
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'font:candidate': (e) => {
+      const f = ensureFile(e.source_file);
+      f.fontCandidates.push({ name: e.name, lang: e.lang || null, font: e.font, suggestion: e.suggestion });
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'font:downloading': (e) => {
+      state.fontsCopied.push({ family: e.family, src: e.src, status: 'downloading' });
+      renderHeader();
+    },
+    'font:downloaded': (e) => {
+      // update last entry or push
+      const last = state.fontsCopied.find(x => x.family === e.family && x.status === 'downloading');
+      if (last) Object.assign(last, { status: 'done', dst: e.dst, skipped: e.skipped, warn: e.warn });
+      else state.fontsCopied.push({ ...e, status: 'done' });
+    },
+    'file:compare': (e) => {
+      const f = ensureFile(e.source_file);
+      f.compareByLang.set(langKey(e.lang), {
+        paths: e.paths,
+        diff_ratio: e.diff_ratio,
+        diff_pixels: e.diff_pixels,
+        total_pixels: e.total_pixels,
+      });
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'file:end': (e) => {
+      const f = ensureFile(e.source_file);
+      const hasErr = [...f.targets.values()].some(t => t.status === 'error');
+      f.status = hasErr ? 'error' : 'done';
+      f.endedAt = e.ts;
+      state.doneFiles++;
+      renderAll();
+    },
+    'warning': (e) => {
+      state.warnings.push(e);
+      renderHeader();
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'error': (e) => {
+      state.errors.push(e);
+      renderHeader();
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'report:written': (e) => {
+      state.reportPath = e.path;
+      renderHeader();
+    },
+    'setup:written': (e) => {
+      state.setupIndexPath = e.index;
+      state.setupDocs = e.docs || [];
+      renderHeader();
+    },
+    'fsm:written': (e) => {
+      if (!e.source_file || !e.fsm) return;
+      state.fsmByFile.set(e.source_file, { fsm: e.fsm, mdPath: e.md_path, jsonPath: e.json_path });
+      if (!state.fsmSim.has(e.source_file)) {
+        state.fsmSim.set(e.source_file, { current: e.fsm.initial, log: [] });
+      }
+      if (state.activeFile === e.source_file) renderContent();
+    },
+    'pipeline:done': (e) => {
+      state.pipelineDone = true;
+      state.pipelineSummary = e.summary;
+      state.pipelineDurationMs = e.durationMs;
+      renderHeader();
+    },
+  };
+
+  // ---------- Rendering ----------
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (s) => String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  function renderAll() { renderHeader(); renderSidebar(); renderContent(); }
+
+  function renderHeader() {
+    const pill = $('pill');
+    const bar = $('bar');
+    const summary = $('summary');
+
+    // progress
+    const totalTargets = [...state.files.values()]
+      .reduce((n, f) => n + f.targets.size, 0);
+    const doneTargets = [...state.files.values()]
+      .reduce((n, f) => n + [...f.targets.values()].filter(t => t.status === 'done' || t.status === 'error').length, 0);
+
+    let pct = 0;
+    if (state.totalFiles > 0) {
+      const fileFrac = state.doneFiles / state.totalFiles;
+      const activeFile = [...state.files.values()].find(f => f.status === 'processing');
+      let innerFrac = 0;
+      if (activeFile && activeFile.targets.size > 0) {
+        const done = [...activeFile.targets.values()].filter(t => t.status === 'done' || t.status === 'error').length;
+        innerFrac = done / activeFile.targets.size / state.totalFiles;
+      }
+      pct = Math.min(100, Math.round((fileFrac + innerFrac) * 100));
+    }
+    if (state.pipelineDone) pct = 100;
+    bar.style.width = pct + '%';
+
+    // pill
+    pill.className = 'pill';
+    if (!state.pipelineStart) { pill.textContent = 'waiting'; }
+    else if (state.pipelineDone) {
+      if (state.errors.length) { pill.classList.add('err'); pill.textContent = `done · ${state.errors.length} errors`; }
+      else { pill.classList.add('done'); pill.textContent = 'done'; }
+    } else { pill.classList.add('active'); pill.textContent = 'building'; }
+
+    // summary
+    const parts = [];
+    parts.push(`<span class="n">${state.doneFiles}</span>/${state.totalFiles} files`);
+    parts.push(`<span class="n">${doneTargets}</span>/${totalTargets} exports`);
+    if (state.warnings.length) parts.push(`<span class="n" style="color:var(--warn)">${state.warnings.length}</span> warn`);
+    if (state.errors.length) parts.push(`<span class="n" style="color:var(--err)">${state.errors.length}</span> err`);
+    if (state.reportPath) parts.push(`<a href="/file/${encodeURI(state.reportPath)}" target="_blank">report.json</a>`);
+    if (state.setupIndexPath) parts.push(`<a href="/file/${encodeURI(state.setupIndexPath)}" target="_blank">NEXTION_SETUP.md</a>`);
+    summary.innerHTML = parts.join('<span class="sep">·</span>');
+  }
+
+  function renderSidebar() {
+    const list = $('file-list');
+    const files = [...state.files.values()];
+    if (files.length === 0) { list.innerHTML = ''; return; }
+
+    list.innerHTML = files.map(f => {
+      const done = [...f.targets.values()].filter(t => t.status === 'done').length;
+      const err = [...f.targets.values()].filter(t => t.status === 'error').length;
+      const total = f.targets.size;
+      const active = state.activeFile === f.source_file ? ' active' : '';
+      const short = f.source_file.split('/').pop();
+      const stats = total ? `${done}/${total}${err ? ' · ' + err + ' err' : ''}` : 'scanning...';
+      return `<div class="file-item ${f.status}${active}" data-file="${escapeHtml(f.source_file)}">
+        <span class="icon"></span><span class="name">${escapeHtml(short)}</span>
+        <div class="stats">${escapeHtml(stats)}</div>
+      </div>`;
+    }).join('');
+
+    for (const el of list.querySelectorAll('.file-item')) {
+      el.addEventListener('click', () => {
+        state.activeFile = el.dataset.file;
+        renderAll();
+      });
+    }
+  }
+
+  // 언어 정렬 우선순위: ko → en → 기타 알파벳 → '' (non-lang-aware)
+  function langRank(lang) {
+    if (!lang) return 999;
+    if (lang === 'ko') return 0;
+    if (lang === 'en') return 1;
+    return 10 + lang.charCodeAt(0);
+  }
+
+  function renderFsmSection(sourceFile, { fsm, mdPath, jsonPath }) {
+    const sim = state.fsmSim.get(sourceFile) ?? { current: fsm.initial, log: [] };
+    const curDef = fsm.states[sim.current] ?? {};
+    const slots = curDef.slots ?? [];
+    const dynSlots = (curDef.dynamic ?? []).map(d => d.name);
+    const on = curDef.on ?? {};
+
+    // event buttons
+    const allEvents = new Set();
+    for (const def of Object.values(fsm.states)) {
+      for (const ev of Object.keys(def.on ?? {})) allEvents.add(ev);
+    }
+    const evBtns = [...allEvents].sort().map(ev => {
+      const target = on[ev];
+      const disabled = !target ? ' disabled' : '';
+      const arrow = target ? `<span class="fsm-evt-arrow">→</span><span>${escapeHtml(target)}</span>` : '';
+      return `<button class="fsm-event-btn" data-fsm-event="${escapeHtml(ev)}" data-fsm-source="${escapeHtml(sourceFile)}"${disabled}>${escapeHtml(ev)}${arrow}</button>`;
+    }).join('');
+
+    // log rows (newest first, max 10)
+    const logRows = sim.log.slice(-10).reverse().map(l =>
+      `<div class="fsm-log-row">
+        <span class="ts">${l.ts}</span>
+        <span class="ev">${escapeHtml(l.event)}</span>
+        <span class="arrow">·</span>
+        <span class="from">${escapeHtml(l.from)}</span>
+        <span class="arrow">→</span>
+        <span class="to">${escapeHtml(l.to)}</span>
+      </div>`,
+    ).join('');
+
+    const slotList = [...slots, ...dynSlots].map(s =>
+      `<div class="slot">${escapeHtml(s)}</div>`,
+    ).join('');
+
+    const links = [];
+    if (mdPath) links.push(`<a href="/file/${encodeURI(mdPath)}" target="_blank">_FSM.md</a>`);
+    if (jsonPath) links.push(`<a href="/file/${encodeURI(jsonPath)}" target="_blank">_FSM.json</a>`);
+
+    return `<div class="section">
+      <div class="section-title">FSM Simulator
+        <span class="count">${Object.keys(fsm.states).length} states</span>
+      </div>
+      <div class="fsm-sim">
+        <div class="fsm-sim-header">
+          <span>${escapeHtml(fsm.id)}</span>
+          <span style="color:var(--text)">initial: <code>${escapeHtml(fsm.initial)}</code></span>
+          <button class="fsm-reset-btn" data-fsm-reset="${escapeHtml(sourceFile)}">reset</button>
+          <div class="fsm-links">${links.join(' ')}</div>
+        </div>
+        <div class="fsm-body">
+          <div class="fsm-state-box">
+            <div class="fsm-state-label">Current State</div>
+            <div class="fsm-state-name">${escapeHtml(sim.current)}</div>
+            ${slots.length || dynSlots.length ? `<div class="fsm-state-slots">${slotList}</div>` : ''}
+          </div>
+          <div class="fsm-events">${evBtns}</div>
+          ${sim.log.length ? `<div class="fsm-log">${logRows}</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderContent() {
+    const c = $('content');
+    const f = state.activeFile ? state.files.get(state.activeFile) : null;
+    if (!f) {
+      c.innerHTML = `<div class="empty-state">파일을 선택하세요.</div>`;
+      return;
+    }
+
+    const targets = [...f.targets.values()];
+    const images = targets.filter(t => t.type !== 'font');
+    const fonts = f.fontCandidates;
+    const fileWarnings = state.warnings.filter(w => w.source_file === f.source_file);
+    const fileErrors = state.errors.filter(e => e.source_file === f.source_file);
+
+    // 같은 name 의 언어별 variant 를 한 카드로 묶기
+    const groupMap = new Map();
+    for (const t of images) {
+      let g = groupMap.get(t.name);
+      if (!g) { g = { name: t.name, variants: [] }; groupMap.set(t.name, g); }
+      g.variants.push(t);
+    }
+    for (const g of groupMap.values()) {
+      g.variants.sort((a, b) => langRank(a.lang) - langRank(b.lang));
+    }
+    const exportGroups = [...groupMap.values()];
+
+    // Font candidates 도 name 단위로 묶어서 한 카드에 언어별 샘플 나열
+    const fontGroupMap = new Map();
+    for (const fc of fonts) {
+      let g = fontGroupMap.get(fc.name);
+      if (!g) { g = { name: fc.name, variants: [] }; fontGroupMap.set(fc.name, g); }
+      g.variants.push(fc);
+    }
+    for (const g of fontGroupMap.values()) {
+      g.variants.sort((a, b) => langRank(a.lang) - langRank(b.lang));
+    }
+    const fontGroups = [...fontGroupMap.values()];
+
+    const langBadges = (f.langAware && f.langs.length > 0)
+      ? `<span class="badges" style="margin-left:8px;">${f.langs.map(l => `<span class="badge lang-${escapeHtml(l)}">${escapeHtml(l.toUpperCase())}</span>`).join('')}</span>`
+      : '';
+
+    let html = `
+      <div class="file-header">${escapeHtml(f.source_file)}
+        ${f.canvas ? `<span class="canvas">${f.canvas.w}×${f.canvas.h}</span>` : ''}
+        ${langBadges}
+      </div>
+      <div style="color:var(--muted);font-size:12px;margin-bottom:20px;">
+        ${f.status} · ${exportGroups.length} name${exportGroups.length !== 1 ? 's' : ''}${f.langAware ? ` × ${f.langs.length} langs = ${images.length} targets` : ` · ${images.length} targets`}
+      </div>
+    `;
+
+    // Exports grid — 언어 페어 카드로 렌더
+    if (exportGroups.length > 0) {
+      html += `<div class="section">
+        <div class="section-title">Exports <span class="count">${exportGroups.length}</span></div>
+        <div class="exports-grid">
+          ${exportGroups.map(renderExportGroup).join('')}
+        </div>
+      </div>`;
+    }
+
+    // Compare — 언어별로 row 를 세로로 쌓음
+    if (f.compareByLang.size > 0) {
+      const entries = [...f.compareByLang.entries()]
+        .sort(([a], [b]) => langRank(a) - langRank(b));
+      html += `<div class="section">`;
+      for (const [lang, cmp] of entries) {
+        const r = cmp.diff_ratio;
+        const cls = r < 0.001 ? 'good' : r < 0.01 ? 'warn' : 'bad';
+        const langTag = lang
+          ? `<span class="badge lang-${escapeHtml(lang)}">${escapeHtml(lang.toUpperCase())}</span>`
+          : '';
+        html += `<div class="section-title">Compare ${langTag}
+            <span class="diff-stat ${cls}">${(r*100).toFixed(2)}% diff · ${cmp.diff_pixels.toLocaleString()} / ${cmp.total_pixels.toLocaleString()} px</span>
+          </div>
+          <div class="compare-row" style="margin-bottom:14px;">
+            ${compareCell('original', cmp.paths.original)}
+            ${compareCell('reassembled (Nextion sim)', cmp.paths.reassembled)}
+            ${compareCell('diff', cmp.paths.diff)}
+          </div>`;
+      }
+      html += `</div>`;
+    } else if (f.originalByLang.size > 0) {
+      const entries = [...f.originalByLang.entries()]
+        .sort(([a], [b]) => langRank(a) - langRank(b));
+      html += `<div class="section">`;
+      for (const [lang, origPath] of entries) {
+        const langTag = lang
+          ? `<span class="badge lang-${escapeHtml(lang)}">${escapeHtml(lang.toUpperCase())}</span>`
+          : '';
+        html += `<div class="section-title">Original ${langTag}</div>
+          <div class="compare-row" style="margin-bottom:14px;">
+            ${compareCell('original (compare 대기 중)', origPath)}
+          </div>`;
+      }
+      html += `</div>`;
+    }
+
+    // FSM Simulator
+    const fsmEntry = state.fsmByFile.get(f.source_file);
+    if (fsmEntry) {
+      html += renderFsmSection(f.source_file, fsmEntry);
+    }
+
+    // Fonts (name 기준 그룹핑)
+    if (fontGroups.length > 0) {
+      html += `<div class="section">
+        <div class="section-title">Font candidates <span class="count">${fontGroups.length}</span></div>
+        ${fontGroups.map(renderFontGroup).join('')}
+      </div>`;
+    }
+
+    // Errors (per file)
+    if (fileErrors.length > 0) {
+      html += `<div class="section">
+        <div class="section-title" style="color:var(--err)">Errors <span class="count">${fileErrors.length}</span></div>
+        <ul class="list">${fileErrors.map(renderListItem.bind(null, 'err')).join('')}</ul>
+      </div>`;
+    }
+
+    // Warnings
+    if (fileWarnings.length > 0) {
+      html += `<div class="section">
+        <div class="section-title" style="color:var(--warn)">Warnings <span class="count">${fileWarnings.length}</span></div>
+        <ul class="list">${fileWarnings.map(renderListItem.bind(null, 'warn')).join('')}</ul>
+      </div>`;
+    }
+
+    if (targets.length === 0 && !fileWarnings.length && !fileErrors.length) {
+      html += `<div class="empty-state">target 수집 중...</div>`;
+    }
+
+    c.innerHTML = html;
+
+    // FSM event button click
+    for (const btn of c.querySelectorAll('[data-fsm-event]')) {
+      btn.addEventListener('click', () => {
+        const srcFile = btn.dataset.fsmSource;
+        const event = btn.dataset.fsmEvent;
+        const entry = state.fsmByFile.get(srcFile);
+        if (!entry) return;
+        const sim = state.fsmSim.get(srcFile);
+        if (!sim) return;
+        const def = entry.fsm.states[sim.current];
+        const target = def?.on?.[event];
+        if (!target) return;
+        sim.log.push({
+          ts: new Date().toLocaleTimeString(),
+          event,
+          from: sim.current,
+          to: target,
+        });
+        sim.current = target;
+        renderContent();
+      });
+    }
+
+    // FSM reset button
+    for (const btn of c.querySelectorAll('[data-fsm-reset]')) {
+      btn.addEventListener('click', () => {
+        const srcFile = btn.dataset.fsmReset;
+        const entry = state.fsmByFile.get(srcFile);
+        if (!entry) return;
+        state.fsmSim.set(srcFile, { current: entry.fsm.initial, log: [] });
+        renderContent();
+      });
+    }
+
+    // anim cell/card 클릭 → modal
+    for (const el of c.querySelectorAll('[data-anim-target]')) {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const name = el.dataset.animTarget;
+        const lang = el.dataset.animLang || '';
+        const fileState = state.activeFile ? state.files.get(state.activeFile) : null;
+        const target = fileState?.targets.get(tKey(name, lang));
+        if (target && target.type === 'anim' && target.frames?.length) {
+          openAnimModal(target);
+        }
+      });
+    }
+  }
+
+  // 단일 variant 카드 — non-lang-aware 페이지 또는 한 언어만 있을 때.
+  function renderExportCard(t) {
+    const typeClass = t.type ? `type-${t.type}` : '';
+    const isClickableAnim = t.type === 'anim' && t.status === 'done' && Array.isArray(t.frames) && t.frames.length > 0;
+    const cardClass = [
+      t.status === 'processing' ? 'processing' : '',
+      t.status === 'error' ? 'error' : '',
+      isClickableAnim ? 'clickable' : '',
+    ].filter(Boolean).join(' ');
+    let thumb;
+    if (t.status === 'done' && t.out) {
+      const imgTag = `<img class="thumb" src="/file/${encodeURI(t.out)}" loading="lazy" alt="${escapeHtml(t.name)}">`;
+      thumb = isClickableAnim
+        ? `<div class="thumb-wrap">${imgTag}<div class="anim-play-hint">▶ ${t.frame_count} FRAMES</div></div>`
+        : imgTag;
+    } else if (t.status === 'error') {
+      thumb = `<div class="thumb ph" style="color:var(--err)">error</div>`;
+    } else if (t.status === 'processing' && t.progress) {
+      const pct = t.progress.total ? Math.round(t.progress.current / t.progress.total * 100) : 0;
+      thumb = `<div class="thumb ph">${pct}% (${t.progress.current}/${t.progress.total})</div>`;
+    } else if (t.status === 'processing') {
+      thumb = `<div class="thumb ph">processing...</div>`;
+    } else {
+      thumb = `<div class="thumb ph">queued</div>`;
+    }
+    const animLabel = t.type === 'anim' && t.frame_count
+      ? `${t.frame_count}f${t.fps ? '@' + t.fps + 'fps' : ''}` : null;
+    const meta = [
+      t.size,
+      animLabel,
+      t.bytes ? (t.bytes/1024).toFixed(1) + 'KB' : null,
+    ].filter(Boolean).join(' · ');
+    const badges = [
+      t.type ? `<span class="badge ${typeClass}">${t.type}</span>` : '',
+      t.auto ? `<span class="badge auto">auto</span>` : '',
+      t.lang ? `<span class="badge lang-${escapeHtml(t.lang)}">${escapeHtml(t.lang.toUpperCase())}</span>` : '',
+      t.promoted_from ? `<span class="badge auto" title="${escapeHtml(t.promoted_from)} → ${escapeHtml(t.type || '')} auto-promoted">↑${escapeHtml(t.promoted_from)}</span>` : '',
+    ].join('');
+    const dataAttr = isClickableAnim
+      ? ` data-anim-target="${escapeHtml(t.name)}" data-anim-lang="${escapeHtml(t.lang || '')}"`
+      : '';
+    return `<div class="export-card ${cardClass}"${dataAttr}>
+      ${thumb}
+      <div class="name">${escapeHtml(t.name)}</div>
+      <div class="meta">${escapeHtml(meta)} <span class="badges">${badges}</span></div>
+      ${t.error ? `<div class="meta" style="color:var(--err);margin-top:4px">${escapeHtml(t.error)}</div>` : ''}
+    </div>`;
+  }
+
+  // 다언어 그룹 카드 — 같은 name 의 여러 lang variant 를 한 카드 안에 가로로 나열.
+  function renderExportGroup(g) {
+    if (g.variants.length === 1) return renderExportCard(g.variants[0]);
+
+    const first = g.variants[0];
+    const typeClass = first.type ? `type-${first.type}` : '';
+    const anyProcessing = g.variants.some(v => v.status === 'processing');
+    const anyError = g.variants.some(v => v.status === 'error');
+    const cardClass = [
+      anyProcessing ? 'processing' : '',
+      anyError ? 'error' : '',
+      'paired',
+    ].filter(Boolean).join(' ');
+
+    const cells = g.variants.map(renderLangCell).join('');
+
+    const animLabel = first.type === 'anim' && first.frame_count
+      ? `${first.frame_count}f${first.fps ? '@' + first.fps + 'fps' : ''}` : null;
+    const totalBytes = g.variants.reduce((n, v) => n + (v.bytes || 0), 0);
+    const meta = [
+      first.size,
+      animLabel,
+      totalBytes ? `Σ${(totalBytes/1024).toFixed(1)}KB` : null,
+    ].filter(Boolean).join(' · ');
+    const badges = [
+      first.type ? `<span class="badge ${typeClass}">${first.type}</span>` : '',
+      first.auto ? `<span class="badge auto">auto</span>` : '',
+      first.promoted_from ? `<span class="badge auto" title="${escapeHtml(first.promoted_from)} → ${escapeHtml(first.type || '')} auto-promoted">↑${escapeHtml(first.promoted_from)}</span>` : '',
+    ].join('');
+
+    return `<div class="export-card ${cardClass}" style="grid-column: span 2;">
+      <div class="lang-row">${cells}</div>
+      <div class="name">${escapeHtml(first.name)}</div>
+      <div class="meta">${escapeHtml(meta)} <span class="badges">${badges}</span></div>
+    </div>`;
+  }
+
+  // lang-row 안의 한 언어 셀 (thumb + lang tag).
+  function renderLangCell(t) {
+    const isClickableAnim = t.type === 'anim' && t.status === 'done' && Array.isArray(t.frames) && t.frames.length > 0;
+    const lang = t.lang || '';
+    const langClass = lang === 'ko' || lang === 'en' ? lang : '';
+    let thumb;
+    if (t.status === 'done' && t.out) {
+      const imgTag = `<img class="thumb" src="/file/${encodeURI(t.out)}" loading="lazy" alt="${escapeHtml(t.name)} ${escapeHtml(lang)}">`;
+      thumb = isClickableAnim
+        ? `<div class="thumb-wrap">${imgTag}<div class="anim-play-hint">▶ ${t.frame_count}f</div></div>`
+        : imgTag;
+    } else if (t.status === 'error') {
+      thumb = `<div class="thumb ph" style="color:var(--err)">error</div>`;
+    } else if (t.status === 'processing' && t.progress) {
+      const pct = t.progress.total ? Math.round(t.progress.current / t.progress.total * 100) : 0;
+      thumb = `<div class="thumb ph">${pct}%</div>`;
+    } else if (t.status === 'processing') {
+      thumb = `<div class="thumb ph">processing</div>`;
+    } else {
+      thumb = `<div class="thumb ph">queued</div>`;
+    }
+    const clickAttrs = isClickableAnim
+      ? ` data-anim-target="${escapeHtml(t.name)}" data-anim-lang="${escapeHtml(lang)}" style="cursor:pointer;"`
+      : '';
+    const tagLabel = lang ? lang.toUpperCase() : '—';
+    const byteLabel = t.bytes ? ` · ${(t.bytes/1024).toFixed(1)}KB` : '';
+    return `<div class="lang-cell"${clickAttrs}>
+      <span class="lang-tag ${escapeHtml(langClass)}">${escapeHtml(tagLabel)}${escapeHtml(byteLabel)}</span>
+      ${thumb}
+      ${t.error ? `<div class="meta" style="color:var(--err);font-size:10px;">${escapeHtml(t.error)}</div>` : ''}
+    </div>`;
+  }
+
+  function compareCell(label, relPath) {
+    return `<div class="compare-cell">
+      <div class="label">${escapeHtml(label)}</div>
+      <img src="/file/${encodeURI(relPath)}" loading="lazy" alt="${escapeHtml(label)}">
+    </div>`;
+  }
+
+  function renderFontSample(fc) {
+    const f = fc.font || {};
+    const family = f.family || 'unknown';
+    const weight = f.weight || '400';
+    const lang = fc.lang;
+    const langClass = lang === 'ko' || lang === 'en' ? lang : '';
+    const langTag = lang
+      ? `<span class="lang-tag ${escapeHtml(langClass)}" style="margin-right:8px;">${escapeHtml(lang.toUpperCase())}</span>`
+      : '';
+    return `<div class="sample" style="font-family:'${escapeHtml(family)}',sans-serif;font-weight:${escapeHtml(weight)};color:${escapeHtml(f.color || '#fff')};background:${escapeHtml(f.background || '#000')};position:relative;">
+      ${langTag}${escapeHtml(f.text_sample || '')}
+    </div>`;
+  }
+
+  // 단일 variant 폰트 카드 — lang 하나만 있을 때.
+  function renderFontCard(fc) {
+    const f = fc.font || {};
+    const family = f.family || 'unknown';
+    const weight = f.weight || '400';
+    const size = f.size_px || '?';
+    const lost = (f.lost_effects || []).join(', ');
+    return `<div class="font-card">
+      <div class="head">
+        <span class="family">${escapeHtml(family)}</span>
+        <span class="meta">${escapeHtml(weight)} · ${escapeHtml(size)}px · ${escapeHtml(f.char_set || '')}</span>
+      </div>
+      ${renderFontSample(fc)}
+      ${lost ? `<div class="lost-effects">⚠ lost: ${escapeHtml(lost)}</div>` : ''}
+      ${fc.suggestion ? `<div class="suggestion">${escapeHtml(fc.suggestion)}</div>` : ''}
+    </div>`;
+  }
+
+  // 다언어 폰트 카드 — 같은 name 의 lang variants 를 한 카드 안에 모두 표시.
+  function renderFontGroup(g) {
+    if (g.variants.length === 1) return renderFontCard(g.variants[0]);
+    const first = g.variants[0];
+    const f0 = first.font || {};
+    const family = f0.family || 'unknown';
+    const weight = f0.weight || '400';
+    const size = f0.size_px || '?';
+    // lost_effects / char_set / suggestion 은 언어별로 다를 수 있지만 보통 동일. 합집합.
+    const lostSet = new Set();
+    const charSet = new Set();
+    const suggestions = new Set();
+    for (const v of g.variants) {
+      (v.font?.lost_effects || []).forEach(x => lostSet.add(x));
+      if (v.font?.char_set) charSet.add(v.font.char_set);
+      if (v.suggestion) suggestions.add(v.suggestion);
+    }
+    const lost = [...lostSet].join(', ');
+    const samples = g.variants.map(renderFontSample).join('');
+    return `<div class="font-card">
+      <div class="head">
+        <span class="family">${escapeHtml(family)}</span>
+        <span class="meta">${escapeHtml(weight)} · ${escapeHtml(size)}px · ${escapeHtml([...charSet].join(' / '))}</span>
+      </div>
+      ${samples}
+      ${lost ? `<div class="lost-effects">⚠ lost: ${escapeHtml(lost)}</div>` : ''}
+      ${suggestions.size > 0 ? `<div class="suggestion">${escapeHtml([...suggestions].join('\n— — —\n'))}</div>` : ''}
+    </div>`;
+  }
+
+  function renderListItem(cls, e) {
+    const parts = [];
+    if (e.scope) parts.push(`<span class="scope">${escapeHtml(e.scope)}</span>`);
+    if (e.name) parts.push(`<span class="name">${escapeHtml(e.name)}</span>`);
+    parts.push(escapeHtml(e.msg || ''));
+    return `<li class="${cls}">${parts.join('')}</li>`;
+  }
+
+  // ---------- Anim playback modal ----------
+  const anim = {
+    timer: null,
+    frames: [],
+    fps: 12,
+    idx: 0,
+    paused: false,
+    targetName: null,
+  };
+
+  function fileUrl(rel) { return '/file/' + encodeURI(rel); }
+
+  function setFrame(i) {
+    if (!anim.frames.length) return;
+    anim.idx = ((i % anim.frames.length) + anim.frames.length) % anim.frames.length;
+    const img = $('anim-modal-img');
+    if (img) img.src = fileUrl(anim.frames[anim.idx]);
+    const scrub = $('anim-modal-scrub');
+    if (scrub) scrub.value = String(anim.idx);
+    highlightFrameLi(anim.idx);
+  }
+
+  function highlightFrameLi(i) {
+    const ul = $('anim-modal-frames');
+    if (!ul) return;
+    for (const li of ul.children) {
+      li.classList.toggle('active', +li.dataset.idx === i);
+    }
+    const active = ul.querySelector('li.active');
+    if (active) active.scrollIntoView({ block: 'nearest', behavior: 'instant' in HTMLElement.prototype ? 'instant' : 'auto' });
+  }
+
+  function startAnimLoop() {
+    stopAnimLoop();
+    if (anim.frames.length < 2) return;
+    const interval = Math.max(30, Math.round(1000 / (anim.fps || 12)));
+    anim.timer = setInterval(() => {
+      if (anim.paused) return;
+      setFrame(anim.idx + 1);
+    }, interval);
+  }
+
+  function stopAnimLoop() {
+    if (anim.timer) { clearInterval(anim.timer); anim.timer = null; }
+  }
+
+  function openAnimModal(target) {
+    anim.frames = target.frames.slice();
+    anim.fps = target.fps || 12;
+    anim.idx = 0;
+    anim.paused = false;
+    anim.targetName = target.name;
+
+    const title = $('anim-modal-title');
+    const langBadge = target.lang
+      ? ` <span class="badge lang-${escapeHtml(target.lang)}">${escapeHtml(target.lang.toUpperCase())}</span>`
+      : '';
+    title.innerHTML = `${escapeHtml(target.name)}${langBadge}
+      <span class="muted">${escapeHtml(target.size || '')} · ${target.frame_count || anim.frames.length}f @ ${anim.fps}fps${target.duration ? ` · ${target.duration}ms` : ''}${target.bytes ? ` · ${(target.bytes/1024).toFixed(1)}KB` : ''}</span>`;
+
+    const meta = $('anim-modal-meta');
+    meta.textContent = `${anim.frames.length} files · ${anim.frames[0].split('/').slice(0,-1).join('/')}/`;
+
+    const ul = $('anim-modal-frames');
+    ul.innerHTML = anim.frames.map((f, i) => {
+      const base = f.split('/').pop();
+      return `<li data-idx="${i}"><span class="fname">${String(i+1).padStart(3,'0')}. ${escapeHtml(base)}</span>
+        <a href="${fileUrl(f)}" target="_blank" rel="noopener">open</a></li>`;
+    }).join('');
+    // click frame li → jump
+    for (const li of ul.children) {
+      li.addEventListener('click', (ev) => {
+        if (ev.target.tagName === 'A') return;
+        anim.paused = true;
+        $('anim-modal-pause').textContent = '▶ play';
+        setFrame(+li.dataset.idx);
+      });
+    }
+
+    const scrub = $('anim-modal-scrub');
+    scrub.min = '0';
+    scrub.max = String(Math.max(0, anim.frames.length - 1));
+    scrub.value = '0';
+    scrub.oninput = () => {
+      anim.paused = true;
+      $('anim-modal-pause').textContent = '▶ play';
+      setFrame(+scrub.value);
+    };
+
+    $('anim-modal-pause').textContent = '⏸ pause';
+
+    setFrame(0);
+    startAnimLoop();
+    $('anim-modal').hidden = false;
+  }
+
+  function closeAnimModal() {
+    stopAnimLoop();
+    $('anim-modal').hidden = true;
+    anim.targetName = null;
+    anim.frames = [];
+  }
+
+  $('anim-modal-backdrop').addEventListener('click', closeAnimModal);
+  $('anim-modal-close').addEventListener('click', closeAnimModal);
+  $('anim-modal-pause').addEventListener('click', () => {
+    anim.paused = !anim.paused;
+    $('anim-modal-pause').textContent = anim.paused ? '▶ play' : '⏸ pause';
+  });
+  document.addEventListener('keydown', (ev) => {
+    if ($('anim-modal').hidden) return;
+    if (ev.key === 'Escape') closeAnimModal();
+    else if (ev.key === ' ') { ev.preventDefault(); $('anim-modal-pause').click(); }
+    else if (ev.key === 'ArrowRight') { anim.paused = true; $('anim-modal-pause').textContent = '▶ play'; setFrame(anim.idx + 1); }
+    else if (ev.key === 'ArrowLeft')  { anim.paused = true; $('anim-modal-pause').textContent = '▶ play'; setFrame(anim.idx - 1); }
+  });
+
+  // ---------- Live log (debug) ----------
+  const logEl = $('log-live');
+  const MAX_LOG = 500;
+  const logLines = [];
+  function appendLog(evt) {
+    const line = `[${new Date(evt.ts).toLocaleTimeString()}] ${evt.event} ${JSON.stringify(evt).slice(0, 300)}`;
+    logLines.push(line);
+    if (logLines.length > MAX_LOG) logLines.splice(0, logLines.length - MAX_LOG);
+    if (logEl.classList.contains('show')) {
+      logEl.textContent = logLines.slice(-100).join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+  }
+  $('log-toggle').addEventListener('click', () => {
+    logEl.classList.toggle('show');
+    if (logEl.classList.contains('show')) {
+      logEl.textContent = logLines.slice(-100).join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+  });
+
+  // ---------- SSE ----------
+  function connect() {
+    const es = new EventSource('/events');
+    es.onopen = () => { $('dc').classList.remove('show'); };
+    es.onerror = () => {
+      $('dc').classList.add('show');
+      // EventSource auto-reconnects; no manual retry needed.
+    };
+    es.onmessage = (ev) => {
+      let evt;
+      try { evt = JSON.parse(ev.data); } catch { return; }
+      appendLog(evt);
+      const h = handlers[evt.event];
+      if (h) h(evt);
+    };
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

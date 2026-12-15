@@ -1,0 +1,92 @@
+{
+  "id": "altar",
+  "initial": "ready",
+  "states": {
+    "ready": {
+      "on": {
+        "GAME_START": "waiting"
+      },
+      "slots": [
+        "02_altar_ready_ko",
+        "02_altar_ready_en"
+      ],
+      "anim": "anim-slam"
+    },
+    "waiting": {
+      "on": {
+        "TAG_HUNTER": "activated",
+        "RESET": "ready"
+      },
+      "slots": [
+        "02_altar_waiting_ko",
+        "02_altar_waiting_en"
+      ],
+      "anim": "anim-slam"
+    },
+    "activated": {
+      "on": {
+        "HUNTER_WIN": "hunter-victory",
+        "SURVIVOR_WIN": "survivor-victory",
+        "RESET": "ready"
+      },
+      "slots": [
+        "02_altar_activated_ko",
+        "02_altar_activated_en"
+      ],
+      "dynamic": [
+        {
+          "kind": "number",
+          "name": "02_altar_03_activated_score",
+          "min": 0,
+          "max": 30
+        },
+        {
+          "kind": "number",
+          "name": "02_altar_03_activated_max",
+          "min": 1,
+          "max": 30
+        }
+      ],
+      "anim": "anim-slam"
+    },
+    "hunter-victory": {
+      "on": {
+        "RESET": "ready"
+      },
+      "slots": [
+        "02_altar_hunter-victory_ko",
+        "02_altar_hunter-victory_en"
+      ],
+      "anim": "result-slam"
+    },
+    "survivor-victory": {
+      "on": {
+        "RESET": "ready"
+      },
+      "slots": [
+        "02_altar_survivor-victory_ko",
+        "02_altar_survivor-victory_en"
+      ],
+      "anim": "result-slam"
+    }
+  },
+  "params": {
+    "lang": {
+      "values": [
+        "ko",
+        "en"
+      ]
+    }
+  },
+  "interface": {
+    "mcuToHmi": "MCU → HMI: 'state.<state-name>' 텍스트 변수 set + 'page <state-name>' 호출",
+    "hmiToMcu": "HMI → MCU: 각 인터랙션 (Touch Release) 에서 printh '<EVENT>\\xff\\xff\\xff'",
+    "events": {
+      "GAME_START": "게임 시작 — ready → waiting (술래에게 제단 태그 안내)",
+      "TAG_HUNTER": "술래 글러브 NFC 태그 → 제단 리더 → 글러브 활성화",
+      "HUNTER_WIN": "MCU 게임 종료 판정 (술래 승)",
+      "SURVIVOR_WIN": "MCU 게임 종료 판정 (생존자 승)",
+      "RESET": "관리자 리셋 또는 다음 라운드 시작"
+    }
+  }
+}

@@ -67,6 +67,16 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertEqual(text.count("/display/*/contract.md"), checkouts)
                 self.assertEqual(text.count("/display/*/sound.md"), checkouts)
 
+    def test_display_files_are_binary(self):
+        text = (REPO / ".gitattributes").read_text(encoding="utf-8")
+        for ext in ("HMI", "hmi", "tft", "zi", "gmov", "wav", "otf", "ttf", "jpg", "jpeg", "png", "gif"):
+            with self.subTest(ext):
+                self.assertIn(f"*.{ext} binary", text.splitlines())
+
+    def test_ci_runs_display_contract_check(self):
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 scripts/check_display_contract.py", text)
+
 
 if __name__ == "__main__":
     unittest.main()

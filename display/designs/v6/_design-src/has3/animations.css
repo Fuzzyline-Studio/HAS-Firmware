@@ -1,0 +1,192 @@
+/* ============================================================
+   HAS 3호점 · Nextion-compatible animation rules
+   ------------------------------------------------------------
+   Exporter pipeline rule (from handoff doc):
+     Any element with a CSS @keyframes animation inside a
+     [data-nx-anim-detect] root is auto-promoted from "jpg"
+     to "anim" (frame sequence).
+
+   Therefore: only per-STATE animations should drive keyframes.
+   Ambient/idle decoration (corner glitch strings,
+   breathe/shimmer, RGB split) MUST be static so those states
+   stay as single JPG backgrounds.
+   ============================================================ */
+
+
+/* ---------- 1. Disable every ambient / decorative animation ----------
+   These classes still exist in the JSX but now render frame-1 only. */
+.brk, .brk-b, .brk-tear,
+.crash-flicker, .crash-tear,
+.anim-ready-blink, .hint-shimmer, .waiting-fade,
+.itembox-idle-breathe, .starter-pull-march,
+.ambient-glow-amber   > span,
+.ambient-glow-crimson > span,
+.ambient-glow-green   > span,
+.ambient-glow-violet  > span,
+.ambient-glow-cyan    > span,
+.altar-score-pulse    > span,
+.sa-idle-breath  > span,
+.count-shine          > span,
+.logout-ping          > span,
+.empty-ghost          > span,
+.flatline-pulse,
+.battery-cell-off, .battery-cell-on,
+.puzzle-pending-pulse, .puzzle-tick-glow, .puzzle-tick-pop,
+.box-battery-glow, .box-battery-bounce,
+.anim-breathe, .anim-slam, .anim-scan-in, .anim-fade-up, .anim-drop-in,
+.anim-count-impact, .unlock-burst, .result-slam, .result-panel-flash,
+.alert-shake-once,
+/* pulse-dot drives the small signal LEDs in DeviceLabel / BottomHint —
+   we want those to be STATIC on per-state JPGs. */
+.anim-ctrl .dot {
+  animation: none !important;
+}
+
+
+/* =========================================================
+   2. SUB-ALTAR (소제단) — tagging state, 12-segment chase ring
+   Nextion picture-swap equivalent: 12 picture IDs × 1 tick per frame
+   (total cycle ≈ 0.9s, 12 discrete steps).
+   ========================================================= */
+.nx-ring-seg { visibility: hidden; }
+
+@keyframes nx-seg-chase {
+  0%,   8.2%   { visibility: visible; background: #FFFFFF; }
+  8.3%, 16.5%  { visibility: visible; background: #A53BFF; }
+  16.6%, 24.9% { visibility: visible; background: #6B00FF; }
+  25%,  100%   { visibility: visible; background: #2a0a4a; }
+}
+.nx-ring-seg-0  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.000s; visibility: visible; }
+.nx-ring-seg-1  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.075s; visibility: visible; }
+.nx-ring-seg-2  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.150s; visibility: visible; }
+.nx-ring-seg-3  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.225s; visibility: visible; }
+.nx-ring-seg-4  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.300s; visibility: visible; }
+.nx-ring-seg-5  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.375s; visibility: visible; }
+.nx-ring-seg-6  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.450s; visibility: visible; }
+.nx-ring-seg-7  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.525s; visibility: visible; }
+.nx-ring-seg-8  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.600s; visibility: visible; }
+.nx-ring-seg-9  { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.675s; visibility: visible; }
+.nx-ring-seg-10 { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.750s; visibility: visible; }
+.nx-ring-seg-11 { animation: nx-seg-chase 0.9s steps(12, end) infinite; animation-delay: 0.825s; visibility: visible; }
+
+
+/* =========================================================
+   3. SUB-ALTAR (소제단) — alert state
+   All rhythms are stepped so the anim export gets
+   discrete, clean frames.
+   ========================================================= */
+@keyframes nx-alert-flash {
+  0%,   49.9% { background: rgba(255,0,4,.22); }
+  50%,  100%  { background: rgba(255,0,4,.08); }
+}
+.sa-alert-flash {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  animation: nx-alert-flash 0.22s steps(2, end) infinite;
+}
+
+@keyframes nx-alert-vignette {
+  0%,   49.9% { box-shadow: inset 0 0 0 6px rgba(255,0,4,.55), inset 0 0 50px rgba(255,0,4,.22); }
+  50%,  100%  { box-shadow: inset 0 0 0 4px rgba(255,0,4,.35), inset 0 0 35px rgba(255,0,4,.15); }
+}
+.sa-alert-vignette {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  animation: nx-alert-vignette 0.3s steps(2, end) infinite;
+}
+
+@keyframes nx-alert-stripes {
+  0%,   24.9% { background-position:  0px 0; }
+  25%,  49.9% { background-position: 10px 0; }
+  50%,  74.9% { background-position: 20px 0; }
+  75%,  100%  { background-position: 30px 0; }
+}
+.sa-alert-stripes {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: .28;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255,0,4,.55) 0 14px,
+    transparent 14px 28px
+  );
+  animation: nx-alert-stripes 0.45s steps(4, end) infinite;
+}
+
+@keyframes nx-alert-dot {
+  0%,   33.2% { background: #FF0004; box-shadow: 0 0 40px rgba(255,0,4,.75); }
+  33.3%, 66.5% { background: #C00000; box-shadow: 0 0 30px rgba(255,0,4,.5); }
+  66.6%, 100% { background: #FF3040; box-shadow: 0 0 50px rgba(255,0,4,.85); }
+}
+.sa-alert-dot { animation: nx-alert-dot 0.35s steps(3, end) infinite; }
+
+@keyframes nx-alert-bang {
+  0%,   49.9% { color: #fff; }
+  50%,  100%  { color: #FF8080; }
+}
+.sa-alert-bang { animation: nx-alert-bang 0.22s steps(2, end) infinite; }
+
+@keyframes nx-alert-text {
+  0%,   33.2%  { color: #FF0004; }
+  33.3%, 66.5% { color: #FF6060; }
+  66.6%, 100%  { color: #C00000; }
+}
+.sa-alert-text { animation: nx-alert-text 0.4s steps(3, end) infinite; }
+
+@keyframes nx-alert-badge {
+  0%,   49.9% { background: #000; }
+  50%,  100%  { background: #330000; }
+}
+.sa-alert-badge-dot { animation: nx-alert-badge 0.22s steps(2, end) infinite; }
+
+@keyframes nx-alert-ts {
+  0%,   49.9% { color: #FF0004; }
+  50%,  100%  { color: #FF6060; }
+}
+.sa-alert-ts { animation: nx-alert-ts 0.45s steps(2, end) infinite; }
+
+@keyframes nx-alert-marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.sa-alert-marquee-inner {
+  display: inline-flex;
+  animation: nx-alert-marquee 1.3s steps(8, end) infinite;
+}
+.sa-alert-marquee-inner > span { padding-right: 2em; flex-shrink: 0; }
+
+
+/* =========================================================
+   4. GENERATOR — battery-charging state
+   Per-cell segmented fill (plays once on mount, then holds).
+   ========================================================= */
+.battery-fill-seg { visibility: hidden; background: #FFC300; }
+
+@keyframes nx-batt-seg {
+  0%         { visibility: hidden;  background: #FFC300; }
+  49%        { visibility: hidden;  background: #FFC300; }
+  50%        { visibility: visible; background: #FFF4B0; }
+  74%        { visibility: visible; background: #FFD84D; }
+  75%, 100%  { visibility: visible; background: #FFC300; }
+}
+.battery-fill-seg-0 { animation: nx-batt-seg 1.4s steps(4, end) 1 forwards; }
+.battery-fill-seg-1 { animation: nx-batt-seg 1.4s steps(4, end) 1 forwards; animation-delay: 0.10s; }
+.battery-fill-seg-2 { animation: nx-batt-seg 1.4s steps(4, end) 1 forwards; animation-delay: 0.20s; }
+.battery-fill-seg-3 { animation: nx-batt-seg 1.4s steps(4, end) 1 forwards; animation-delay: 0.30s; }
+.battery-fill-seg-4 { animation: nx-batt-seg 1.4s steps(4, end) 1 forwards; animation-delay: 0.40s; }
+.battery-fill-seg-5 { animation: nx-batt-seg 1.4s steps(4, end) 1 forwards; animation-delay: 0.50s; }
+
+@keyframes nx-batt-frame {
+  0%,   49.9% { box-shadow: 0 0 18px rgba(255,195,0,.55); border-color: #FFC300; }
+  50%,  99.9% { box-shadow: 0 0 10px rgba(255,195,0,.30); border-color: #E6B000; }
+  100%        { box-shadow: 0 0 18px rgba(255,195,0,.55); border-color: #FFC300; }
+}
+.battery-body { animation: nx-batt-frame 0.4s steps(2, end) 5 forwards; }
+
+
+/* =========================================================
+   5. Global pause hook — exporter sets body.anims-paused to
+   capture JPG frame-0, then clears it to start anim capture.
+   ========================================================= */
+body.anims-paused *,
+body.anims-paused *::before,
+body.anims-paused *::after {
+  animation-play-state: paused !important;
+  animation-delay: 0s !important;
+}

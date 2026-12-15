@@ -7,3 +7,17 @@
 *.zip binary
 libraries/** -text
 libraries-pinned/** -text
+
+# 디스플레이 (display/): Nextion 프로젝트·빌드, 폰트, 소리, 이미지
+*.HMI binary
+*.hmi binary
+*.tft binary
+*.zi binary
+*.gmov binary
+*.wav binary
+*.otf binary
+*.ttf binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
