@@ -14,7 +14,13 @@ static const HasOtaConfig kOtaConfig = {HAS_DEVICE, HAS_PROFILE, HMAC_SECRET, FI
 
 bool HandleOtaRequest(const char *state)
 {
-  return HasOtaHandle(kOtaConfig, state, Serial);
+  // loop는 30초 패닉 워치독에 등록돼 있다(timer.ino). GitHub 다운로드는 TLS 연결·리디렉트로 30초를 넘길 수 있어
+  // OTA 동안만 뺀다. 다운로드는 스스로 끝난다(데이터 5초 없음, HTTP·TLS 30초 → ota_error). 설치 성공 시 재부팅.
+  bool watched = esp_task_wdt_status(NULL) == ESP_OK;
+  if (watched) esp_task_wdt_delete(NULL);
+  bool handled = HasOtaHandle(kOtaConfig, state, Serial);
+  if (watched) esp_task_wdt_add(NULL);
+  return handled;
 }
 
 // [BOOT] profile=<프로필> fw=<버전> part=<min_spiffs|default|unknown> slot=<app0|app1|none> (설계 10.7)
