@@ -8,15 +8,15 @@ ESP32 장치에 연결된 Nextion 화면과 DFPlayer 소리 자료. 펌웨어는
 display/
 ├── altar/ subaltar/ itembox/ generator/ glove/ life-machine/   화면(HMI·TFT) 장치
 ├── duct/ tagmachine/ escape-machine/ narration/                소리(MP3)만 있는 장치
-│   └── <장치>/
-│       ├── <장치>_<game|train>[_<v1|legacy2>].HMI / .tft
-│       ├── images/, images-legacy/   HMI용 이미지
-│       ├── wav/, wav-legacy/         HMI 안에서 재생하는 소리
-│       ├── gmov/                     움짤
-│       ├── audio/                    DFPlayer SD 카드용 소리 (01/, 02/ …)
-│       ├── v1/                       옛 버전 자료
-│       ├── contract.md               펌웨어 화면 명령 대응표
-│       └── sound.md                  소리 대응표
+├── <장치>/                           (아래는 화면 장치 기준. 소리 전용 장치는 audio/·sound.md만 있다)
+│   ├── <장치>_<game|train>[_<v1|legacy2>].HMI / .tft
+│   ├── images/, images-legacy/   HMI용 이미지
+│   ├── wav/, wav-legacy/         HMI 안에서 재생하는 소리
+│   ├── gmov/                     움짤
+│   ├── audio/                    DFPlayer SD 카드용 소리 (01/, 02/ …)
+│   ├── v1/                       옛 버전 자료
+│   ├── contract.md               펌웨어 화면 명령 대응표
+│   └── sound.md                  소리 대응표
 ├── designs/v6/<장치>/                HTML 디자인 소스 (exporter 입력)
 │   └── _design-src/has3/             공통 컴포넌트
 ├── exports/                          exporter 산출물 (JPG/GIF/SETUP.md)

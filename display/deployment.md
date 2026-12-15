@@ -13,12 +13,13 @@
 | itembox | 3호점 | 확인 필요 (itembox_game) | — | | |
 | generator | 2호점 | 확인 필요 (generator_game_v1?) | — | | |
 | generator | 3호점 | 확인 필요 (generator_game) | — | | |
-| glove | 2호점 | 확인 필요 (glove_game_legacy2) | — | | IoTglove 펌웨어와 짝인지 확인 필요 |
+| glove | 2호점 | 확인 필요 (glove_game_legacy2) | — | | 레포에 legacy2 TFT 없음, HMI만. IoTglove 펌웨어와 짝인지 확인 필요 |
 | glove | 3호점 | 확인 필요 (glove_game) | — | | |
-| life-machine | ? | 확인 필요 | — | | subaltar 옛 버전인지, 쓰는 장치인지 확인 필요 |
+| life-machine | ? | 확인 필요 | — | | 레포에 TFT 없음, HMI만. subaltar 옛 버전인지, 쓰는 장치인지 확인 필요 |
 | duct | 2·3호점 | — | 확인 필요 (duct/audio) | | |
 | tagmachine | ? | — | 확인 필요 (tagmachine/audio) | | |
 | escape-machine | ? | — | 확인 필요 (escape-machine/audio) | | |
+| narration | ? | — | 확인 필요 (narration/audio) | | 어느 장치가 재생하는지 확인 필요 |
 
 ## 레포 TFT가 HMI보다 오래된 것
 

@@ -1,5 +1,7 @@
 # @has2-nextion/exporter
 
+> HAS-Firmware로 옮겨진 뒤의 구조·명령은 [display/README.md](../../README.md)가 기준이다. 아래의 `designs/v2`·`v3`, `sub-altar` 경로는 옛 레포 기준이다.
+
 Hide & Seek Nextion 패널 (Enhanced K시리즈) 용 이미지/GIF/애니메이션 애셋을 HTML 디자인에서 자동 추출한다.
 HTML 만 주면 **CSS animation → JPG 프레임 시퀀스 (anim)**, **\<video>/\<canvas>/\<img .gif> → GIF**,
 **텍스트 전용 블록 → 폰트 후보**, **나머지 → JPG** 로 자동 분류해서 `exports/` 에 떨군다.

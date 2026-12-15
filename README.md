@@ -37,7 +37,7 @@ flowchart LR
 
 ```
 HAS-Firmware/
-├── CLAUDE.md                   Claude 안내 (하드웨어 자료 찾는 법)
+├── CLAUDE.md                   Claude 안내 (하드웨어·화면·소리 자료 찾는 법)
 ├── hardware/                   장치 PCB 자료 (회로도·핀맵·전원), 보드 버전별
 ├── display/                    Nextion 화면·소리 (HMI·TFT·이미지·DFPlayer MP3·디자인 v6·exporter), 장치별
 ├── devices/                    장치 하나 = PlatformIO 프로젝트 하나
