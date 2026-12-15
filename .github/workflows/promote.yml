@@ -1,4 +1,6 @@
 name: Promote
+# 승인 화면·Actions 목록·알림에 무엇을 올리는지 보이게 한다
+run-name: "${{ inputs.device }} v${{ inputs.version }} → ${{ inputs.channel }} (${{ inputs.profiles }})"
 on:
   workflow_dispatch:
     inputs:
@@ -27,7 +29,37 @@ permissions:
   contents: write
 
 jobs:
+  # 승인을 기다리기 전에 끝나서, 실행 페이지에 적용 내용(지금 → 새 버전, 그 사이 변경)이 먼저 보인다
+  preview:
+    name: 적용 내용
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/display/
+            /display/*/contract.md
+            /display/*/sound.md
+      - name: 적용 내용
+        env:
+          DEVICE: ${{ inputs.device }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+          PROFILES: ${{ inputs.profiles }}
+          SKIP_RC: ${{ inputs.skip_rc_check }}
+        run: |
+          ARGS=(--device "$DEVICE" --version "$VERSION" --channel "$CHANNEL" --profiles "$PROFILES" --preview)
+          if [ "$SKIP_RC" = "true" ]; then ARGS+=(--skip-rc-check); fi
+          python3 scripts/promote.py "${ARGS[@]}" >> "$GITHUB_STEP_SUMMARY"
+
   promote:
+    needs: preview
     runs-on: ubuntu-24.04
     environment: ${{ inputs.channel == 'prd' && 'production' || 'qa' }}
     concurrency:
@@ -37,6 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
