@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""디스플레이 화면 명령 검사 (디스플레이 설계 8.4절). CI가 부른다.
+"""디스플레이 화면 명령 검사 (display/CLAUDE.md 참고). CI가 부른다.
 
   python3 scripts/check_display_contract.py              검사
   python3 scripts/check_display_contract.py --draft altar   contract.md 표 초안 출력
 
 devices/<장치>/의 .ino·.h·.cpp(tests/ 제외)에서 Nextion에 보내는 명령 키를 뽑아
-display/<장치>/contract.md 표 첫 칸의 키와 대조한다. git을 쓰지 않는다.
+display/<장치>/contract.md 표 첫 칸의 키와 대조하고, 각 키의 위치(`devices/<장치>/<파일>:<줄>`)가
+둘째 칸에 모두 들어 있는지도 본다(손으로 더 적은 위치는 허용). git을 쓰지 않는다.
 
 키: `page <이름>`, `<a>.<b>=`, `<a>.<b>.<c>=`, `get <이름>`, `recv <문자열>`.
 표 첫 칸이 `(동적)`인 행은 무시한다.
@@ -93,17 +94,22 @@ def firmware_keys(device_dir: Path) -> dict[str, list[str]]:
     return keys
 
 
-def contract_keys(text: str) -> set[str]:
-    keys: set[str] = set()
+def contract_rows(text: str) -> dict[str, str]:
+    """표 첫 칸 키 -> 둘째 칸 문자열."""
+    rows: dict[str, str] = {}
     for line in text.splitlines():
         s = line.strip()
         if not s.startswith("|"):
             continue
-        first = s.strip("|").split("|")[0].strip()
-        m = KEY_CELL.match(first)
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        m = KEY_CELL.match(cells[0])
         if m:
-            keys.add(m.group(1))
-    return keys
+            rows[m.group(1)] = cells[1] if len(cells) > 1 else ""
+    return rows
+
+
+def contract_keys(text: str) -> set[str]:
+    return set(contract_rows(text))
 
 
 def collect_problems(repo: Path) -> list[str]:
@@ -119,11 +125,17 @@ def collect_problems(repo: Path) -> list[str]:
             if fw:
                 problems.append(f"{name}: 펌웨어가 Nextion 명령을 보내는데 display/{name}/contract.md가 없다")
             continue
-        table = contract_keys(contract.read_text(encoding="utf-8"))
+        rows = contract_rows(contract.read_text(encoding="utf-8"))
+        table = set(rows)
         for key in sorted(fw.keys() - table):
             problems.append(f"{name}: `{key}`가 펌웨어({', '.join(fw[key])})에만 있다")
         for key in sorted(table - fw.keys()):
             problems.append(f"{name}: `{key}`가 contract.md에만 있다")
+        for key in sorted(fw.keys() & table):
+            cell = {t.strip("`") for t in re.split(r"[,\s]+", rows[key]) if t}
+            want = [f"devices/{name}/{loc}" for loc in fw[key]]
+            if not all(w in cell for w in want):
+                problems.append(f"{name}: `{key}` 위치가 표와 다르다 (펌웨어 {', '.join(want)})")
     return problems
 
 
@@ -144,7 +156,10 @@ def draft(repo: Path, device: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) == 3 and argv[1] == "--draft":
+    if "--draft" in argv[1:]:
+        if len(argv) != 3 or argv[1] != "--draft":
+            print("사용법: check_display_contract.py --draft <장치>")
+            return 2
         print(draft(REPO, argv[2]))
         return 0
     problems = collect_problems(REPO)

@@ -12,7 +12,7 @@ ESP32에 연결된 Nextion 화면과 DFPlayer 소리. 펌웨어 짝은 `devices/
 ## 규칙
 
 - `.HMI`·`.tft`는 Windows Nextion Editor에서만 편집한다. Claude는 HMI 안(page·컴포넌트·스크립트)을 볼 수 없다. HMI 내용은 `contract.md`와 펌웨어 코드로만 판단하고, 거기 없는 것은 모른다고 말한다.
-- 펌웨어에서 page·컴포넌트 이름이나 `get`·`recv` 문자열을 바꾸면 `<장치>/contract.md`도 고친다. 확인: `python3 scripts/check_display_contract.py` (레포 루트). 표 초안: `--draft <장치>`.
+- 펌웨어에서 page·컴포넌트 이름이나 `get`·`recv` 문자열을 바꾸면 `<장치>/contract.md`도 고친다. 확인: `python3 scripts/check_display_contract.py` (레포 루트). 위치(파일:줄)도 검사한다. 펌웨어 줄이 바뀌면 `--draft <장치>`로 위치를 갱신한다.
 - DFPlayer 폴더·파일 번호(`01/`, `0001.mp3`)를 바꾸면 펌웨어 호출도 고친다(`sound.md`). 파일 이름·순서를 함부로 바꾸지 않는다.
 - 화면 디자인은 `designs/`를 고치고 exporter로 다시 만든다. `exports/`는 직접 고치지 않는다.
 - HMI·TFT 이름: `<장치>_<game|train>[_<v1|legacy2>]`. 장치 폴더 이름은 펌웨어 `devices/`와 같다.

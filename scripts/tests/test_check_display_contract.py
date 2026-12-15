@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
@@ -7,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from check_display_contract import collect_problems, contract_keys, firmware_keys  # noqa: E402
+from check_display_contract import collect_problems, contract_keys, draft, firmware_keys, main  # noqa: E402
 
 CODE = (
     '#include "altar.h"\n'
@@ -31,17 +33,17 @@ CONTRACT = (
     "# altar 화면 명령\n\n"
     "## page\n\n"
     "| 키 | 보내는 곳 | 언제 |\n|---|---|---|\n"
-    "| `page pgReady` | altar/a.ino | 대기 |\n"
-    "| `page pgWin` | altar/a.ino | |\n\n"
+    "| `page pgReady` | devices/altar/a.ino:3 | 대기 |\n"
+    "| `page pgWin` | devices/altar/a.ino:4 | |\n\n"
     "## 컴포넌트\n\n"
     "| 키 | 보내는 곳 | 뜻 |\n|---|---|---|\n"
-    "| `pgChipCount.vMaxChip.val=` | altar/a.ino | |\n"
-    "| `tBattery0.en=` | altar/a.ino | |\n"
-    "| (동적) | altar/a.ino | `\"page E\" + …` |\n\n"
+    "| `pgChipCount.vMaxChip.val=` | devices/altar/a.ino:9 | |\n"
+    "| `tBattery0.en=` | devices/altar/a.ino:10 | |\n"
+    "| (동적) | devices/altar/a.ino:8 | `\"page E\" + …` |\n\n"
     "## 받는 메시지\n\n"
     "| 키 | 받는 곳 | 뜻 |\n|---|---|---|\n"
-    "| `get pgSetting.vLanguage.val` | altar/a.ino | |\n"
-    "| `recv test` | altar/a.ino | |\n"
+    "| `get pgSetting.vLanguage.val` | devices/altar/a.ino:11 | |\n"
+    "| `recv test` | devices/altar/a.ino:12 | |\n"
 )
 
 ALL_KEYS = {
@@ -84,7 +86,7 @@ class CollectProblemsTest(unittest.TestCase):
 
     def test_missing_row_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
-            make_repo(Path(tmp), contract=CONTRACT.replace("| `page pgWin` | altar/a.ino | |\n", ""))
+            make_repo(Path(tmp), contract=CONTRACT.replace("| `page pgWin` | devices/altar/a.ino:4 | |\n", ""))
             problems = collect_problems(Path(tmp))
         self.assertEqual(problems, ["altar: `page pgWin`가 펌웨어(a.ino:4)에만 있다"])
 
@@ -112,6 +114,33 @@ class CollectProblemsTest(unittest.TestCase):
             g.mkdir()
             (g / "contract.md").write_text("# glove\n\n펌웨어 없음, 검사 제외\n", encoding="utf-8")
             self.assertEqual(collect_problems(Path(tmp)), [])
+
+    def test_shifted_line_fails_with_new_location(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_repo(Path(tmp), code="\n" + CODE)
+            problems = collect_problems(Path(tmp))
+        self.assertIn("altar: `page pgReady` 위치가 표와 다르다 (펌웨어 devices/altar/a.ino:4)", problems)
+
+    def test_extra_hand_written_location_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_repo(Path(tmp), contract=CONTRACT.replace(
+                "devices/altar/a.ino:3", "devices/altar/a.ino:3, devices/altar/b.ino:9"))
+            self.assertEqual(collect_problems(Path(tmp)), [])
+
+
+class DraftTest(unittest.TestCase):
+    def test_draft_has_keys_and_locations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_repo(Path(tmp))
+            out = draft(Path(tmp), "altar")
+        self.assertIn("| `page pgReady` | devices/altar/a.ino:3 |", out)
+
+    def test_draft_without_device_exits_2(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = main(["x", "--draft"])
+        self.assertEqual(code, 2)
+        self.assertIn("--draft", buf.getvalue())
 
 
 if __name__ == "__main__":
