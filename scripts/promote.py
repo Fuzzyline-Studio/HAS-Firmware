@@ -55,8 +55,9 @@ def source_commit(gh, device: Device, version: int, workdir: Path) -> str | None
 
 def git_changes(device: Device, base: str, head: str, repo: Path = REPO) -> list | None:
     """base..head의 main 커밋 중 이 장치를 다시 게시하게 만든 것(release.yml과 같은 기준). 기록이 없으면 None."""
-    result = subprocess.run(["git", "log", "--first-parent", "--name-only", "--format=%x00%h %s", f"{base}..{head}"],
-                            cwd=repo, capture_output=True, text=True)
+    result = subprocess.run(["git", "-c", "core.quotepath=false", "log", "--first-parent", "--name-only",
+                             "--format=%x00%h %s", f"{base}..{head}"],
+                            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         return None
     changes = []
@@ -121,7 +122,10 @@ def promote(gh, device: Device, version: int, channel: str, profiles: list, skip
     check(gh, device, version, channel, profiles, skip_rc_check, workdir)
     source = version_tag(device.name, version)
     target = channel_tag(device.name, channel)
-    summary = preview(gh, device, version, channel, profiles, workdir, changes)
+    try:  # 노트용 요약이 실패해도 승격(Release의 dev 반영 포함)은 막지 않는다
+        summary = preview(gh, device, version, channel, profiles, workdir, changes)
+    except Exception as error:  # noqa: BLE001
+        summary = f"적용 내용을 만들 수 없습니다: {error!r}"
     if not gh.release_exists(target):
         gh.create_release(target, f"{device.name} {channel}", "(채널 포인터)", "main")
     for profile in profiles:

@@ -45,7 +45,7 @@ class FakeChanges:
 
 
 def git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
                           cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
 
 
@@ -150,6 +150,15 @@ class PreviewTest(unittest.TestCase):
         self.assertIn("| store2-city | v33 | v34 |", notes)
         self.assertIn("- c34 fix(duct): 무엇 (#1)", notes)
 
+    def test_promote_survives_broken_summary(self):
+        gh = two_versions()
+        gh.releases["duct-v34"]["assets"]["build-info.json"] = b"not json"
+        with tempfile.TemporaryDirectory() as d:
+            promote(gh, DUCT, 33, "dev", ["store2-city"], False, Path(d), log=lambda *_: None)
+            promote(gh, DUCT, 34, "dev", ["store2-city"], False, Path(d), log=lambda *_: None)
+            self.assertEqual(read_version(gh, "duct-dev", "store2-city", Path(d)), 34)
+        self.assertIn("적용 내용을 만들 수 없습니다", gh.releases["duct-dev"]["notes"])
+
     def test_git_changes_follows_release_rules(self):
         with tempfile.TemporaryDirectory() as d:
             repo = Path(d)
@@ -157,7 +166,7 @@ class PreviewTest(unittest.TestCase):
             base = commit_file(repo, "README.md", "처음")
             commit_file(repo, "devices/altar/ota.ino", "fix(altar): 제단")
             commit_file(repo, "libraries/HASOta/src/HASOta.h", "fix(ota): 공유 라이브러리")
-            commit_file(repo, "devices/duct/duct.ino", "fix(duct): 덕트")
+            commit_file(repo, "devices/duct/덕트.ino", "fix(duct): 덕트")
             head = commit_file(repo, "scripts/x.py", "chore: 스크립트")
             altar = git_changes(get_device("altar"), base, head, repo=repo)
             duct = git_changes(DUCT, base, head, repo=repo)
