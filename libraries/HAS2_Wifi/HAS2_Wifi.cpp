@@ -483,10 +483,10 @@ void HAS2_Wifi::ReceiveMP3(String device_name, int value)
  * @param column 변경할 데이터의 컬럼
  * @param value 변경할 데이터의 값
  */
-void HAS2_Wifi::Send(String device_name, String column, String value)
+bool HAS2_Wifi::Send(String device_name, String column, String value)
 {
   String string_request = server + "?request=" + "Send" + "&table=" + "device" + "&key=" + device_name + "&column=" + column + "&value=" + value;
-  HttpRequest("Send", string_request);
+  return HttpRequest("Send", string_request);
 }
 
 /**

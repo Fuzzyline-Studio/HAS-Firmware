@@ -6,11 +6,19 @@
 // 서버가 보고를 다시 내려주지 않거나 보고 전송이 실패해도, 같은 github… 요청을 다시 받으면 변경으로 감지한다.
 static void ReportOtaState(const char *state)
 {
-  has2wifi.Send((String)(const char *)my["device_name"], "device_state", state);
+  String name = (const char *)my["device_name"];
+  // 다운로드하는 동안 서버가 유휴 연결을 끊어 첫 요청은 끊긴 연결로 나가 실패한다. 실패하면 새 연결로 한 번 더 보낸다.
+  if (!has2wifi.Send(name, "device_state", state)) has2wifi.Send(name, "device_state", state);
   my["device_state"] = state;
 }
 
 static const HasOtaConfig kOtaConfig = {HAS_DEVICE, HAS_PROFILE, HMAC_SECRET, FIRMWARE_VER, ReportOtaState, nullptr};
+
+static void PrintOtaHeap(const char *step)
+{
+  Serial.printf("[OTA] heap %s: free=%u largest=%u min=%u\n", step,
+                (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap(), (unsigned)ESP.getMinFreeHeap());
+}
 
 bool HandleOtaRequest(const char *state)
 {
@@ -18,7 +26,19 @@ bool HandleOtaRequest(const char *state)
   // OTA 동안만 뺀다. 다운로드는 스스로 끝난다(데이터 5초 없음, HTTP·TLS 30초 → ota_error). 설치 성공 시 재부팅.
   bool watched = esp_task_wdt_status(NULL) == ESP_OK;
   if (watched) esp_task_wdt_delete(NULL);
+  bool ota = strncmp(state, "github", 6) == 0;
+  if (ota)
+  {
+    PrintOtaHeap("BLE on");
+    BleAdvertiserSuspend();
+    PrintOtaHeap("BLE off");
+  }
   bool handled = HasOtaHandle(kOtaConfig, state, Serial);
+  if (ota)
+  {
+    PrintOtaHeap("OTA end");
+    BleAdvertiserResume();
+  }
   if (watched) esp_task_wdt_add(NULL);
   return handled;
 }
