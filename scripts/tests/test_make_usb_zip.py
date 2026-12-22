@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -14,6 +17,7 @@ from firmware_targets import ESP32S3_FLASH_LAYOUT, REPO, get_device  # noqa: E40
 from make_usb_zip import flash_args, make_zip, manifest_text, read_kv, render_flash_script  # noqa: E402
 
 DUCT = get_device("duct")
+BEETLE = get_device("tagmachine-beetle")
 FLASH_LAYOUT = DUCT.flash_layout
 # S3 장치 흉내: 이름·칩·부트로더 주소만 다르다
 S3 = replace(DUCT, name="s3dev", chip="esp32s3", flash_layout=ESP32S3_FLASH_LAYOUT)
@@ -28,6 +32,25 @@ def make_dist(root: Path, profile: str, marker: str | None = None, fw: int = 34,
     app = bytes([0xE9, 6, 2, 0x2F]) + bytes(20) + f"[BOOT] profile={marker or profile} fw={fw}".encode()
     (out / "firmware.bin").write_bytes(app)
     return dist
+
+
+def run_flash_sh(root: Path, device, inputs: str, fail_on: str = ""):
+    """flash.sh를 가짜 python3로 실행한다. (실행 결과, esptool 호출 목록)을 돌려준다."""
+    files = {name: name.encode() for _, name in device.flash_layout}
+    (root / "manifest.txt").write_text(manifest_text(device, 1, "store2-badland", files), encoding="utf-8")
+    (root / "flash.sh").write_bytes(render_flash_script((REPO / "usb" / "flash.sh").read_bytes(), device))
+    bindir = root / "bin"
+    bindir.mkdir()
+    fake = bindir / "python3"
+    fake.write_text('#!/bin/sh\necho "$@" >> "$ESPTOOL_LOG"\n'
+                    'if [ -n "$FAIL_ON" ]; then case "$*" in *"$FAIL_ON"*) exit 1;; esac; fi\n', encoding="utf-8")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    log = root / "esptool.log"
+    env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}", ESPTOOL_LOG=str(log), FAIL_ON=fail_on)
+    result = subprocess.run(["sh", str(root / "flash.sh"), "/dev/fake0"], input=inputs, text=True,
+                            capture_output=True, env=env)
+    calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    return result, calls
 
 
 class MakeUsbZipTest(unittest.TestCase):
@@ -80,7 +103,7 @@ class MakeUsbZipTest(unittest.TestCase):
     def test_manifest_lists_layout_in_order(self):
         files = {name: name.encode() for _, name in FLASH_LAYOUT}
         lines = manifest_text(DUCT, 34, "store2-city", files).splitlines()
-        self.assertEqual([line.split()[0] for line in lines[5:9]], ["0x1000", "0x8000", "0xe000", "0x10000"])
+        self.assertEqual([line.split()[0] for line in lines[6:10]], ["0x1000", "0x8000", "0xe000", "0x10000"])
 
     def test_flash_scripts_match_layout(self):
         for device in (DUCT, S3):
@@ -94,6 +117,70 @@ class MakeUsbZipTest(unittest.TestCase):
                 self.assertIn(f"--chip {device.chip} ".encode(), bat)
                 self.assertNotIn(b"\n", bat.replace(b"\r\n", b""), "flash.bat은 CRLF 줄바꿈이어야 한다")
                 self.assertTrue(all(b < 128 for b in bat), "flash.bat은 ASCII만 쓴다(cmd 인코딩 문제 방지)")
+
+    def test_backup_placeholder(self):
+        for device, expected in ((DUCT, "no"), (S3, "no"), (BEETLE, "yes")):
+            with self.subTest(device.name):
+                sh = render_flash_script((REPO / "usb" / "flash.sh").read_bytes(), device).decode()
+                bat = render_flash_script((REPO / "usb" / "flash.bat").read_bytes(), device).decode("ascii")
+                self.assertIn(f'BACKUP="{expected}"', sh)
+                self.assertIn(f'set "BACKUP={expected}"', bat)
+                self.assertNotIn("@BACKUP@", sh + bat)
+                self.assertIn("read_flash 0 0x400000", sh)
+                self.assertIn("read_flash 0 0x400000", bat)
+
+    def test_manifest_says_backup(self):
+        files = {name: name.encode() for _, name in BEETLE.flash_layout}
+        self.assertIn("backup=yes\n", manifest_text(BEETLE, 1, "store2-badland", files))
+        files = {name: name.encode() for _, name in DUCT.flash_layout}
+        self.assertIn("backup=no\n", manifest_text(DUCT, 34, "store2-city", files))
+
+    @unittest.skipUnless(os.name == "posix", "flash.sh는 POSIX 셸에서만 시험한다")
+    def test_flash_sh_runs_esptool(self):
+        for device, inputs, expected in (
+            (DUCT, "UPLOAD\n", [["--chip esp32 ", "write_flash", "0x1000 bootloader.bin"]]),
+            (BEETLE, "UPLOAD\nprison-main\n", [
+                ["--chip esp32c3", "read_flash 0 0x400000 backup-prison-main.bin"],
+                ["--chip esp32c3", "write_flash", "0x0 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 firmware.bin"],
+            ]),
+        ):
+            with self.subTest(device.name), tempfile.TemporaryDirectory() as d:
+                result, calls = run_flash_sh(Path(d), device, inputs)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(len(calls), len(expected))
+                for call, parts in zip(calls, expected):
+                    for part in parts:
+                        self.assertIn(part, call)
+
+    @unittest.skipUnless(os.name == "posix", "flash.sh는 POSIX 셸에서만 시험한다")
+    def test_flash_sh_keeps_existing_backup(self):
+        with tempfile.TemporaryDirectory() as d:
+            backup = Path(d) / "backup-prison-main.bin"
+            backup.write_bytes(b"original firmware")
+            result, calls = run_flash_sh(Path(d), BEETLE, "UPLOAD\nprison-main\n")
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(calls, [])
+            self.assertEqual(backup.read_bytes(), b"original firmware")
+            self.assertIn("already exists", result.stdout)
+
+    @unittest.skipUnless(os.name == "posix", "flash.sh는 POSIX 셸에서만 시험한다")
+    def test_flash_sh_does_not_write_when_backup_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            result, calls = run_flash_sh(Path(d), BEETLE, "UPLOAD\nprison-main\n", fail_on="read_flash")
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(len(calls), 1, calls)
+            self.assertIn("read_flash", calls[0])
+
+    def test_flash_bat_guards_backup(self):
+        bat = render_flash_script((REPO / "usb" / "flash.bat").read_bytes(), BEETLE).decode("ascii")
+        exists = bat.index('if exist "backup-!NAME!.bin"')
+        read = bat.index("read_flash")
+        failed = bat.index("if !errorlevel! neq 0")
+        write = bat.index("write_flash")
+        self.assertTrue(exists < read < failed < write)
+        self.assertIn("exit /b 1", bat[exists:read])
+        self.assertIn("exit /b 1", bat[failed:write])
+        self.assertLess(bat.index('set "NAME="'), bat.index("set /p NAME="))
 
     def test_render_refuses_template_without_placeholders(self):
         with self.assertRaises(SystemExit):

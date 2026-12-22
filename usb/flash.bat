@@ -1,9 +1,11 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+setlocal EnableDelayedExpansion
 echo ==== HAS-Firmware USB install ====
 type manifest.txt
 echo.
+set "BACKUP=@BACKUP@"
 set /p PORT=COM port (example COM3): 
 if "%PORT%"=="" (
   echo No port given. Cancelled.
@@ -13,6 +15,27 @@ set /p CONFIRM=Type UPLOAD if the device and profile above are correct:
 if /I not "%CONFIRM%"=="UPLOAD" (
   echo Cancelled.
   exit /b 1
+)
+if /I "%BACKUP%"=="yes" (
+  set "NAME="
+  set /p NAME=Backup name, example store2-prison-main: 
+  if "!NAME!"=="" (
+    echo No name given. Cancelled.
+    exit /b 1
+  )
+  if exist "backup-!NAME!.bin" (
+    echo backup-!NAME!.bin already exists. Nothing was written to the board.
+    echo Keep that file, it may be the only rollback image. Use another name or move the file.
+    pause
+    exit /b 1
+  )
+  esptool.exe --chip @CHIP@ --port %PORT% --baud 460800 --before default_reset --after no_reset read_flash 0 0x400000 "backup-!NAME!.bin"
+  if !errorlevel! neq 0 (
+    echo Backup failed. Nothing was written to the board.
+    pause
+    exit /b 1
+  )
+  echo Saved backup-!NAME!.bin. Keep it: it is the rollback image.
 )
 esptool.exe --chip @CHIP@ --port %PORT% --baud 460800 --before default_reset --after hard_reset write_flash -z --flash_mode keep --flash_freq keep --flash_size keep @FLASH_ARGS@
 if errorlevel 1 (

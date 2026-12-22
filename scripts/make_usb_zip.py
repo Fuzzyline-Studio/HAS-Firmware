@@ -6,7 +6,7 @@
 입력: dist/<장치>/<프로필>/{bootloader,partitions,boot_app0,firmware}.bin (build.py)
 출력: dist/release/<장치>-v<N>/<장치>-v<N>-<프로필>-usb.zip
 esptool.exe는 toolchain/esptool.txt의 공식 ZIP을 받아 sha256을 확인한 뒤 꺼낸다(.cache/에 보관).
-usb/flash.bat, flash.sh는 틀이다. 장치의 칩(@CHIP@)과 기록 주소(@FLASH_ARGS@)를 채워 넣는다.
+usb/flash.bat, flash.sh는 틀이다. 장치의 칩(@CHIP@)과 기록 주소(@FLASH_ARGS@), 설치 전 덤프 여부(@BACKUP@)를 채워 넣는다.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from firmware_targets import REPO, Device, get_device  # noqa: E402
 from fwcheck import expect_marker  # noqa: E402
 from release_names import usb_zip_name, version_tag  # noqa: E402
 
-PLACEHOLDERS = ("@CHIP@", "@FLASH_ARGS@")
+PLACEHOLDERS = ("@CHIP@", "@FLASH_ARGS@", "@BACKUP@")
 
 
 def flash_args(device: Device) -> str:
@@ -35,7 +35,9 @@ def render_flash_script(template: bytes, device: Device) -> bytes:
     for placeholder in PLACEHOLDERS:
         if placeholder not in text:
             raise SystemExit(f"flash 스크립트 틀에 {placeholder}가 없습니다.")
-    text = text.replace("@CHIP@", device.chip).replace("@FLASH_ARGS@", flash_args(device))
+    text = (text.replace("@CHIP@", device.chip)
+                .replace("@FLASH_ARGS@", flash_args(device))
+                .replace("@BACKUP@", "yes" if device.usb_backup else "no"))
     if any(placeholder in text for placeholder in PLACEHOLDERS):
         raise SystemExit("flash 스크립트에 채우지 않은 자리표시가 남았습니다.")
     return text.encode("ascii")
@@ -68,7 +70,8 @@ def fetch_esptool(cache: Path) -> bytes:
 
 
 def manifest_text(device: Device, version: int, profile: str, files: dict) -> str:
-    lines = [f"device={device.name}", f"chip={device.chip}", f"profile={profile}", f"version={version}", ""]
+    lines = [f"device={device.name}", f"chip={device.chip}", f"profile={profile}", f"version={version}",
+             f"backup={'yes' if device.usb_backup else 'no'}", ""]
     for address, name in device.flash_layout:
         lines.append(f"{address} {name} sha256={hashlib.sha256(files[name]).hexdigest()}")
     return "\n".join(lines) + "\n"

@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 cat manifest.txt
 echo
+BACKUP="@BACKUP@"
 PORT="${1:-}"
 if [ -z "$PORT" ]; then
   printf 'Serial port (e.g. /dev/cu.usbserial-0001): '
@@ -12,5 +13,17 @@ fi
 printf 'Type UPLOAD if the device and profile above are correct: '
 read -r CONFIRM
 [ "$CONFIRM" = "UPLOAD" ] || { echo "Cancelled."; exit 1; }
+if [ "$BACKUP" = "yes" ]; then
+  printf 'Backup name (e.g. store2-prison-main): '
+  read -r NAME
+  [ -n "$NAME" ] || { echo "Cancelled."; exit 1; }
+  if [ -e "backup-$NAME.bin" ]; then
+    echo "backup-$NAME.bin already exists. Nothing was written to the board."
+    echo "Keep that file, it may be the only rollback image. Use another name or move the file."
+    exit 1
+  fi
+  python3 -m esptool --chip @CHIP@ --port "$PORT" --baud 460800 --before default_reset --after no_reset read_flash 0 0x400000 "backup-$NAME.bin"
+  echo "Saved backup-$NAME.bin. Keep it: it is the rollback image."
+fi
 python3 -m esptool --chip @CHIP@ --port "$PORT" --baud 460800 --before default_reset --after hard_reset write_flash -z --flash_mode keep --flash_freq keep --flash_size keep @FLASH_ARGS@
 echo "Done."
