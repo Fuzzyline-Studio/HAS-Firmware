@@ -38,6 +38,9 @@ class Has2WifiTest(unittest.TestCase):
         self.assertNotIn("ReceiveMine", body)
         self.assertNotIn("HttpRequest", body)
         self.assertIn("TryConnectOrdered()", body)
+        library = (LIB / "HAS2_Wifi.cpp").read_text(encoding="utf-8")
+        for helper in ("bool HAS2_Wifi::TryConnectSaved()", "bool HAS2_Wifi::TryConnectOrdered()"):
+            self.assertNotIn("ESP.restart", function_body(library, helper))
 
     def test_connect_still_restarts_for_existing_devices(self):
         # 덕트가 쓰는 기존 Connect 동작은 그대로다

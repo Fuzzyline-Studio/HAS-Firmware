@@ -107,6 +107,7 @@ static bool RefreshIfIdle(uint32_t now) {
   if (static_cast<uint32_t>(now - lastGoodMs) < RFID_REFRESH_INTERVAL_MS) return false;
   if (RfidInit()) {
     lastGoodMs = millis();
+    Serial.printf("[RFID] refresh ms=%lu\n", static_cast<unsigned long>(lastGoodMs - now));
   } else {
     RequestRfidReinit(false);
   }
