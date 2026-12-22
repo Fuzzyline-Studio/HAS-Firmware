@@ -53,7 +53,7 @@ HAS-Firmware/
 ├── libraries/                  펌웨어가 쓰는 라이브러리 전부 + VERSIONS.md
 │   └── HASProfile/, HASOta/, HASPartition/   2차 이전 장치 공유 (프로필, OTA 요청, 파티션 표 이전)
 ├── libraries-pinned/           장치 하나만 쓰는 다른 버전 라이브러리 (아이템박스 NeoPixel 1.15.5)
-├── partitions/min_spiffs.csv   2차 이전 장치 공통 파티션 표
+├── partitions/min_spiffs.csv   2차 이전 장치와 태그머신 Beetle 파티션 표
 ├── platformio-common.ini       모든 장치 공통 빌드 설정 (플랫폼·보드·플래시·파티션)
 ├── docker/                     빌드 이미지 (PlatformIO + 툴체인 미리 설치)
 ├── toolchain/

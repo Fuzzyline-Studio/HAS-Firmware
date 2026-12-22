@@ -78,7 +78,9 @@ class FirmwareTargetsTest(unittest.TestCase):
         self.assertEqual(beetle.directory, "devices/tagmachine-beetle")
         self.assertEqual(beetle.profiles, ("store2-badland", "store2-city", "store3-error"))
         self.assertEqual(beetle.version_floor, 0)
-        self.assertEqual(beetle.app_slot_bytes, 0x140000)
+        self.assertEqual(beetle.app_slot_bytes, MIN_SPIFFS_APP_SLOT)
+        # partition_csv를 정하면 build.py가 앱 속 목표 표(HASPartition)를 요구한다. Beetle은 표를 옮기지 않고 USB로 처음부터 쓴다
+        self.assertEqual((beetle.partition_csv, beetle.bridge_slot_bytes), ("", 0))
         self.assertEqual(beetle.profile_header, HAS_PROFILE_H)
         self.assertEqual(beetle.chip, "esp32c3")
         self.assertEqual(beetle.flash_layout[0], ("0x0", "bootloader.bin"))
