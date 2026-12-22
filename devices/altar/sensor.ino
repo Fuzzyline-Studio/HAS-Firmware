@@ -88,6 +88,7 @@ void CardChecking(uint8_t rfidData[32]) // 어떤 카드가 들어왔는지 확�
   // 2. 술래인지, 플레이어인지 구분
   if ((String)(const char *)my["game_state"] == "activate" && (String)(const char *)my["device_state"] == "blink" && (String)(const char *)tag["role"] == "tagger" && (String)(const char *)tag["device_state"] == "blink")
   {
+    NeoFunc = NeoNo;
     NeopixelSet(purple);
 
     BREADCRUMB("CardChecking:taggerSend");
@@ -204,6 +205,19 @@ void lightRgb(Adafruit_NeoPixel &pixels, int r, int g, int b)
 //******************************************* Neopixel *******************************************
 void NeoNo()
 {
+}
+
+// 술래 대기(blink): 술래 글러브와 같이 보라를 0.4초마다 켰다 끈다
+void NeoBlink()
+{
+  static unsigned long last_toggle = 0;
+  static bool on = false;
+
+  if (millis() - last_toggle < 400)
+    return;
+  last_toggle = millis();
+  on = !on;
+  NeopixelSet(on ? purple : black);
 }
 
 void NeoTaggerTag()
