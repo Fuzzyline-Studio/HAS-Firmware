@@ -10,7 +10,7 @@
 - 브랜치 이름: `feat/<내용>`, `fix/<내용>`, `docs/<내용>` 등.
 - PR 하나에는 목적 하나. 여러 장치를 함께 바꿀 때는 이유를 PR 본문에 적는다.
 - 머지는 squash를 기본으로 한다.
-- **`devices/**`를 바꾼 PR은 머지되는 순간 새 버전(`duct-vN`)이 만들어지고 dev 채널에 올라간다.** `libraries/HASProfile/`·`libraries/HASOta/`·`libraries/HASPartition/`를 바꾼 PR도 머지되는 순간 제단·아이템박스·발전기·소제단의 dev 릴리스가 새로 올라간다(덕트는 제외). 실험 중인 코드는 머지하지 않는다.
+- **`devices/**`를 바꾼 PR은 머지되는 순간 새 버전(`duct-vN`)이 만들어지고 dev 채널에 올라간다.** `libraries/HASProfile/`·`libraries/HASOta/`·`libraries/HASPartition/`를 바꾼 PR도 머지되는 순간 제단·아이템박스·발전기·소제단의 dev 릴리스가 새로 올라간다(`libraries/HASProfile/`은 태그머신 Beetle도. 덕트는 제외). 실험 중인 코드는 머지하지 않는다.
 - Builder image 워크플로가 만든 digest PR은 그 PR의 CI가 통과하면 머지한다.
 - 관리자는 `main` 브랜치 보호(PR 필수, CI 통과 필수)를 켜 두는 것을 권장한다.
 

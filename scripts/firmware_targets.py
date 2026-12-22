@@ -149,9 +149,11 @@ def profile_define(profile: str) -> str:
     return "HAS_PROFILE_" + profile.upper().replace("-", "_")
 
 
-# 2차 이전 장치만 쓰는 공유 라이브러리. 바뀌면 이 장치들만 다시 게시한다(덕트는 쓰지 않는다). release.yml의 paths와 같게 둔다.
+# 공유 라이브러리. 바뀌면 쓰는 장치만 다시 게시한다(덕트는 쓰지 않는다). release.yml의 paths와 같게 둔다.
 WAVE2_SHARED_LIBRARIES = ("HASProfile", "HASOta", "HASPartition")
 WAVE2_DEVICES = ("altar", "itembox", "generator", "subaltar")
+# 태그머신 Beetle은 HASOta·HASPartition을 쓰지 않아 WAVE2_DEVICES가 아니지만, 매장 값(HASProfile)은 같이 쓴다.
+HAS_PROFILE_DEVICES = WAVE2_DEVICES + ("tagmachine-beetle",)
 
 
 def devices_from_paths(paths) -> list[str]:
@@ -161,7 +163,7 @@ def devices_from_paths(paths) -> list[str]:
         if len(parts) >= 2 and parts[0] == "devices" and parts[1] in DEVICES:
             found.add(parts[1])
         elif len(parts) >= 2 and parts[0] == "libraries" and parts[1] in WAVE2_SHARED_LIBRARIES:
-            found.update(WAVE2_DEVICES)
+            found.update(HAS_PROFILE_DEVICES if parts[1] == "HASProfile" else WAVE2_DEVICES)
     return sorted(found)
 
 

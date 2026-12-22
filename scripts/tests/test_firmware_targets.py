@@ -94,9 +94,13 @@ class FirmwareTargetsTest(unittest.TestCase):
         self.assertEqual(devices_from_paths(paths), ["duct"])
         self.assertEqual(devices_from_paths(["README.md"]), [])
 
+    def test_has_profile_also_releases_tagmachine_beetle(self):
+        expected = ["altar", "generator", "itembox", "subaltar", "tagmachine-beetle"]
+        self.assertEqual(devices_from_paths(["libraries/HASProfile/src/has_profile.h"]), expected)
+
     def test_shared_wave2_libraries_map_to_wave2_devices_not_duct(self):
         wave2 = ["altar", "generator", "itembox", "subaltar"]
-        for library in ("HASProfile", "HASOta", "HASPartition"):
+        for library in ("HASOta", "HASPartition"):
             with self.subTest(library):
                 self.assertEqual(devices_from_paths([f"libraries/{library}/src/x.cpp"]), wave2)
                 self.assertEqual(devices_from_paths([f"libraries/{library}/tests/host_tests.cpp"]), wave2)
