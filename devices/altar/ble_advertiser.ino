@@ -305,6 +305,20 @@ static void StopAdvertising(bool clear_name)
   }
 }
 
+// OTA 동안 BLE 컨트롤러를 내려 힙을 비운다. 켜 둔 채로는 TLS 연결 뒤 Update.begin의 4KB 버퍼를 못 잡았다(BA v29, 2026-12-22).
+void BleAdvertiserSuspend()
+{
+  StopAdvertising(false);
+  btStop();
+  ble_adv_initialized = false;  // 다음 StartAdvertising이 btStart부터 다시 한다
+}
+
+// BleAdvertiserMaintain이 광고를 다시 켠다.
+void BleAdvertiserResume()
+{
+  ble_adv_retry_pending = true;
+}
+
 static bool StartAdvertising()
 {
   if (ble_adv_local_name[0] == '\0')

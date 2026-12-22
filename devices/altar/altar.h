@@ -146,6 +146,8 @@ static void StopAdvertising(bool clear_name);
 static bool StartAdvertising();
 void BleAdvertiserUpdateFromDeviceName(const char *device_name);
 void BleAdvertiserMaintain();
+void BleAdvertiserSuspend();
+void BleAdvertiserResume();
 // crash.ino
 static const char *ResetReasonStr(esp_reset_reason_t r);
 void CrashReportInit();
