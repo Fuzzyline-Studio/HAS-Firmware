@@ -2,6 +2,7 @@
 // U:<요청>:<대상>을 받으면 기록을 NVS에 남기고, 별도 작업에서 매장 Wi-Fi 연결 → SecureOTA를 실행한다.
 // 결과 보고(UART·USB 쓰기)는 메인 루프의 OtaPoll만 한다. 작업은 기록 상태만 바꾼다.
 // 받는 파일: OTA_BASE_URL<태그>/<프로필>.version.txt, .bin, .sig (덕트와 같은 규칙)
+#include <atomic>
 
 static constexpr const char *kOtaNamespace = "beetle-ota";
 static constexpr const char *kRecordKey = "rec";
@@ -11,7 +12,7 @@ static constexpr uint32_t kOtaTaskStack = 12288;
 static beetle::OtaRecord otaRecord;
 static uint32_t bootId = 0;
 static volatile bool otaRunning = false;
-static volatile bool otaFinished = false;
+static std::atomic<bool> otaFinished{false};   // 작업이 otaRecord를 다 쓴 뒤 마지막에 켠다
 static uint32_t otaStartedMs = 0;
 static bool bootReportPending = false;
 static HAS2_Wifi otaWifi;
@@ -104,6 +105,10 @@ void OtaPoll() {
     otaRunning = false;
     SendOutcome(RecordPort(), otaRecord.request, beetle::OutcomeCode(otaRecord));
     RequestRfidReinit(false);   // Wi-Fi를 쓴 뒤 PN532를 처음부터 다시 맞추고 폴링을 재개한다
+  }
+  // 워치독을 켜지 못한 보드에서도 멈춘 OTA를 끝낸다. 워치독이 켜져 있으면 그쪽이 먼저 재부팅한다.
+  if (otaRunning && static_cast<uint32_t>(millis() - otaStartedMs) >= BEETLE_OTA_TIMEOUT_MS + 2 * BEETLE_WATCHDOG_TIMEOUT_MS) {
+    ESP.restart();
   }
 }
 

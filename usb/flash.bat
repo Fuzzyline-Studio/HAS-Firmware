@@ -18,7 +18,7 @@ if /I not "%CONFIRM%"=="UPLOAD" (
 )
 if /I "%BACKUP%"=="yes" (
   set "NAME="
-  set /p NAME=Backup name, example store2-prison-main: 
+  set /p NAME=Backup name, letters digits and - only, example store2-prison-main: 
   if "!NAME!"=="" (
     echo No name given. Cancelled.
     exit /b 1
@@ -32,13 +32,14 @@ if /I "%BACKUP%"=="yes" (
   esptool.exe --chip @CHIP@ --port %PORT% --baud 460800 --before default_reset --after no_reset read_flash 0 0x400000 "backup-!NAME!.bin"
   if !errorlevel! neq 0 (
     echo Backup failed. Nothing was written to the board.
+    echo Unplug, hold the BOOT button while plugging in, then run again.
     pause
     exit /b 1
   )
-  echo Saved backup-!NAME!.bin. Keep it: it is the rollback image.
+  echo Saved backup-!NAME!.bin. Keep the FIRST backup made for this board: it is the rollback image.
 )
 esptool.exe --chip @CHIP@ --port %PORT% --baud 460800 --before default_reset --after hard_reset write_flash -z --flash_mode keep --flash_freq keep --flash_size keep @FLASH_ARGS@
-if errorlevel 1 (
+if !errorlevel! neq 0 (
   echo Upload failed. Hold the BOOT button and try again.
   echo USB stick boards: unplug, hold BOOT while plugging in, then run again.
   pause

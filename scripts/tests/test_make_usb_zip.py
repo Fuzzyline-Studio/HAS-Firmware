@@ -171,6 +171,14 @@ class MakeUsbZipTest(unittest.TestCase):
             self.assertEqual(len(calls), 1, calls)
             self.assertIn("read_flash", calls[0])
 
+    @unittest.skipUnless(os.name == "posix", "flash.sh는 POSIX 셸에서만 시험한다")
+    def test_flash_sh_refuses_bad_backup_name(self):
+        for name in ("", "store2:main", "a b", "../x"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                result, calls = run_flash_sh(Path(d), BEETLE, f"UPLOAD\n{name}\n")
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(calls, [])
+
     def test_flash_bat_guards_backup(self):
         bat = render_flash_script((REPO / "usb" / "flash.bat").read_bytes(), BEETLE).decode("ascii")
         exists = bat.index('if exist "backup-!NAME!.bin"')

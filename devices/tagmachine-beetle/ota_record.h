@@ -47,13 +47,10 @@ inline OtaRecord MakeAccepted(uint32_t request, const char *target, Port port, u
 inline bool ResolveAfterBoot(OtaRecord &r, uint32_t currentFirmware, uint32_t currentBootId) {
   if (!RecordValid(r)) return false;
   const OtaState state = static_cast<OtaState>(r.state);
-  if (state == OtaState::Installed) {
+  // Accepted도 버전이 바뀌었으면 성공이다(설치 뒤 Installed를 저장하지 못하고 재부팅한 경우).
+  if (state == OtaState::Installed || state == OtaState::Accepted) {
     const bool updated = currentFirmware != r.oldFirmware && currentBootId != r.bootId;
     SetState(r, updated ? OtaState::Updated : OtaState::Failed);
-    return true;
-  }
-  if (state == OtaState::Accepted) {
-    SetState(r, OtaState::Failed);
     return true;
   }
   return false;

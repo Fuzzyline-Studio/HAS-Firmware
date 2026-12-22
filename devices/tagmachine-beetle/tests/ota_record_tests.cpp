@@ -53,6 +53,13 @@ static void test_accepted_at_boot_is_failed() {
   CHECK(OutcomeCode(r) == 'F');
 }
 
+static void test_accepted_but_new_firmware_runs_is_updated() {
+  // 커밋 뒤 Installed를 저장하기 전에 전원이 꺼졌다. 새 펌웨어가 돌고 있으니 성공이다
+  OtaRecord r = MakeAccepted(7, "5", Port::Uart, 3, 10);
+  CHECK(ResolveAfterBoot(r, 5, 11));
+  CHECK(OutcomeCode(r) == 'U');
+}
+
 static void test_terminal_states() {
   OtaRecord r = MakeAccepted(7, "dev", Port::Uart, 3, 10);
   SetState(r, OtaState::Skipped);
@@ -75,6 +82,7 @@ int main() {
   test_installed_but_same_firmware_is_failed();
   test_installed_same_boot_is_failed();
   test_accepted_at_boot_is_failed();
+  test_accepted_but_new_firmware_runs_is_updated();
   test_terminal_states();
   test_target_is_truncated_safely();
   return CHECK_DONE();
