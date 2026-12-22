@@ -72,6 +72,44 @@ static void test_gap_stays_under_700ms_with_300ms_ticks() {
   CHECK(maxGap <= 700);
 }
 
+static void test_two_misses_in_a_row_with_300ms_ticks() {
+  // 두 번 연속 놓치면 유지가 풀렸다가 다시 잡힌다. 메인 보드가 보는 간격은 유지 경계를 넘어 잰다.
+  TagTracker t;
+  uint8_t out[kTagLength];
+  uint32_t lastSent = 0;
+  uint32_t maxGap = 0;
+  t.update(0, true, kCardA, out);
+  for (uint32_t now = 300; now <= 6000; now += 300) {
+    const bool found = (now / 300) % 3 == 0;
+    if (t.update(now, found, found ? kCardA : kNone, out)) {
+      if (now - lastSent > maxGap) maxGap = now - lastSent;
+      lastSent = now;
+    }
+  }
+  CHECK(maxGap <= 700);
+}
+
+static void test_staff_card_is_sent() {
+  // 스태프 카드(MMMM)는 메인 보드가 문을 여는 정상 기능이다
+  const uint8_t staff[kTagLength] = {'M', 'M', 'M', 'M'};
+  TagTracker t;
+  uint8_t out[kTagLength];
+  CHECK(t.update(0, true, staff, out));
+  CHECK(Same(out, staff));
+}
+
+static void test_broken_card_data_is_not_sent() {
+  // 빈 카드, 줄바꿈·공백·제어 글자가 섞인 데이터는 카드가 없는 것으로 본다
+  const uint8_t broken[][kTagLength] = {
+      {0, 0, 0, 0}, {0xFF, 0xFF, 0xFF, 0xFF}, {'G', '\n', 'M', '1'}, {'G', '1', 'P', 0}, {' ', '1', 'P', '4'}};
+  for (const auto &data : broken) {
+    TagTracker t;
+    uint8_t out[kTagLength];
+    CHECK(!t.update(0, true, data, out));
+    CHECK(!t.holding());
+  }
+}
+
 static void test_reset_drops_hold() {
   TagTracker t;
   uint8_t out[kTagLength];
@@ -126,6 +164,9 @@ int main() {
   test_grace_resends_locked_card();
   test_other_card_is_never_sent_while_holding();
   test_gap_stays_under_700ms_with_300ms_ticks();
+  test_two_misses_in_a_row_with_300ms_ticks();
+  test_staff_card_is_sent();
+  test_broken_card_data_is_not_sent();
   test_reset_drops_hold();
   test_millis_wrap();
   test_hold_stats_report_max_gap_once();

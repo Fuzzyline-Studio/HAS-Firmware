@@ -25,6 +25,7 @@ struct HoldStats {
 class TagTracker {
  public:
   bool update(uint32_t now, bool found, const uint8_t data[kTagLength], uint8_t out[kTagLength]) {
+    if (found && !IsTagData(data)) found = false;
     if (!holding_) {
       if (!found) return false;
       memcpy(locked_, data, kTagLength);

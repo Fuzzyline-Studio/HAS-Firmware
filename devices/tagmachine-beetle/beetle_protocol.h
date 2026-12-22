@@ -126,6 +126,15 @@ inline bool IsSafeControlLine(const char *line) {
   return length >= 4 && line[0] == 'R' && (line[1] == 'V' || line[1] == 'O') && line[2] == ':';
 }
 
+// 카드에서 읽은 4바이트가 태그인가. 빈 카드나 줄바꿈이 섞인 데이터가 메인 보드에서 다른 줄로 읽히지 않게 한다.
+// "MMMM"(스태프 카드, 메인 보드가 문을 연다)은 통과한다.
+inline bool IsTagData(const uint8_t data[kTagLength]) {
+  for (size_t i = 0; i < kTagLength; ++i) {
+    if (data[i] <= ' ' || data[i] > '~') return false;
+  }
+  return true;
+}
+
 // 주기 생존 신호를 보낼 때인가. 카드 유지 중에는 보내지 않는다(설계 5절).
 inline bool HeartbeatDue(uint32_t now, uint32_t last, bool holding, uint32_t interval) {
   if (holding) return false;
