@@ -8,19 +8,19 @@ HMI: altar_game.HMI, altar_train.HMI (옛 버전 altar_game_v1.HMI, altar_train_
 
 | 키 | 보내는 곳 | 뜻 |
 |---|---|---|
-| `page pgAltarTag` | devices/altar/game_state.ino:122 | blink 상태 제단 태그 화면 |
-| `page pgChipCount` | devices/altar/game_state.ino:107 | activate 상태 생명칩 수 화면 |
-| `page pgInfo` | devices/altar/game_state.ino:23 | ready 상태 안내 화면 |
+| `page pgAltarTag` | devices/altar/game_state.ino:119 | blink 상태 제단 태그 화면 |
+| `page pgChipCount` | devices/altar/game_state.ino:104 | activate 상태 생명칩 수 화면 |
+| `page pgInfo` | devices/altar/game_state.ino:20 | ready 상태 안내 화면 |
 | `page pgSetting` | devices/altar/game_state.ino:9 | 설정 상태 화면 |
-| `page pgTaggerLose` | devices/altar/game_state.ino:112 | player_win 상태 술래 패배 화면 |
-| `page pgTaggerWin` | devices/altar/game_state.ino:117 | player_lose 상태 술래 승리 화면 |
+| `page pgTaggerLose` | devices/altar/game_state.ino:109 | player_win 상태 술래 패배 화면 |
+| `page pgTaggerWin` | devices/altar/game_state.ino:114 | player_lose 상태 술래 승리 화면 |
 
 ## 컴포넌트
 
 | 키 | 보내는 곳 | 뜻 |
 |---|---|---|
-| `pgChipCount.vMaxChip.val=` | devices/altar/game_state.ino:141 | 최대 칩 수(max_chip) |
-| `pgChipCount.vSacrificeChip.val=` | devices/altar/game_state.ino:133 | 제물로 바친 칩 수(taken_chip) |
+| `pgChipCount.vMaxChip.val=` | devices/altar/game_state.ino:138 | 최대 칩 수(max_chip) |
+| `pgChipCount.vSacrificeChip.val=` | devices/altar/game_state.ino:130 | 제물로 바친 칩 수(taken_chip) |
 | `pgSetting.vLanguage.val=` | devices/altar/display.ino:58 | 언어 설정(0=EN, 1=KO) |
 
 ## 받는 메시지

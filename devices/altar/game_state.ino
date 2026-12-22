@@ -7,10 +7,7 @@ void SettingFunc()
 {
     activate_bool = false;
     sendCommand("page pgSetting");
-    NeoFunc = NeoNo;
-    lightColor(pixels_round, white);
-    lightColor(pixels_side, white);
-    lightColor(pixels_square, white);
+    NeopixelSet(white);
 }
 
 /**
@@ -21,7 +18,7 @@ void ReadyFunc()
 {
     activate_bool = false;
     sendCommand("page pgInfo");
-    NeoFunc = NeoBeforeTagger;
+    NeopixelSet(red);
 }
 
 /**
@@ -105,22 +102,22 @@ void DataChange()
         else if ((String)(const char *)my["device_state"] == "activate")
         {
             sendCommand("page pgChipCount");
-            NeoFunc = NeoGaming;
+            NeopixelSet(purple);
         }
         else if ((String)(const char *)my["device_state"] == "player_win")
         {
             sendCommand("page pgTaggerLose");
-            //NeoFunc = NeoLose;
+            NeopixelSet(red);  // 술래 패배
         }
         else if ((String)(const char *)my["device_state"] == "player_lose")
         {
             sendCommand("page pgTaggerWin");
-            //NeoFunc = NeoWin;
+            NeopixelSet(blue); // 술래 승리
         }
         else if ((String)(const char *)my["device_state"] == "blink")
         {
             sendCommand("page pgAltarTag");
-            NeoFunc = NeoTagger;
+            NeopixelSet(red);
             activate_bool = true;
         }
     }

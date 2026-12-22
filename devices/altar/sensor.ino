@@ -8,6 +8,11 @@ void SensorInit()
   pixels_round.begin();
   pixels_side.begin();
 
+  // 서버 brightness가 0이거나 없으면 applyBrightness()가 불리지 않으므로 여기서 기본 밝기를 넣는다
+  pixels_square.setBrightness(DEFAULT_BRIGHTNESS);
+  pixels_round.setBrightness(DEFAULT_BRIGHTNESS);
+  pixels_side.setBrightness(DEFAULT_BRIGHTNESS);
+
   // Rfid init
   RfidInit();
 }
@@ -83,23 +88,7 @@ void CardChecking(uint8_t rfidData[32]) // 어떤 카드가 들어왔는지 확�
   // 2. 술래인지, 플레이어인지 구분
   if ((String)(const char *)my["game_state"] == "activate" && (String)(const char *)my["device_state"] == "blink" && (String)(const char *)tag["role"] == "tagger" && (String)(const char *)tag["device_state"] == "blink")
   {
-    NeoFunc = NeoNo;
-
-    pixels_round.clear();
-    pixels_side.clear();
-    pixels_square.clear();
-    delay(300);
-    lightColor(pixels_round, purple);
-    lightColor(pixels_side, purple);
-    lightColor(pixels_square, purple);
-    delay(300);
-    pixels_round.clear();
-    pixels_side.clear();
-    pixels_square.clear();
-    delay(300);
-    lightColor(pixels_round, purple);
-    lightColor(pixels_side, purple);
-    lightColor(pixels_square, purple);
+    NeopixelSet(purple);
 
     BREADCRUMB("CardChecking:taggerSend");
     has2wifi.Send((String)(const char *)my["device_name"], "device_state", "activate");
@@ -121,15 +110,10 @@ void CardChecking(uint8_t rfidData[32]) // 어떤 카드가 들어왔는지 확�
     // if(RfidNsecTag(2))
     // {
     // 3. 태그한 사용자가 술래이면서 빼앗은 칩을 1개 이상 가지고 있다면
-    NeoFunc = NeoNo;
+    int *state_color = current_neopixel_color;
+    NeopixelSet(black);
     for (int i = 0; i < NUMPIXELS_ROUND; i++)
     {
-      if (i == 0)
-      {
-        pixels_side.clear();
-        pixels_square.clear();
-        pixels_round.clear();
-      }
       lightColor(pixels_round, purple, i);
       delay(50);
     }
@@ -139,11 +123,7 @@ void CardChecking(uint8_t rfidData[32]) // 어떤 카드가 들어왔는지 확�
     has2wifi.Send((String)(const char *)tag["device_name"], "taken_chip", "-1");
     has2wifi.Send((String)(const char *)tag["device_name"], "exp", "+100");
 
-    pixels_round.clear();
-    pixels_side.clear();
-    pixels_square.clear();
-
-    NeoFunc = NeoGaming;
+    NeopixelSet(state_color);
   }
   //}
 }
@@ -181,12 +161,23 @@ void applyBrightness()
   int b = (int)my["brightness"];
   int brightness;
   if (b <= 0 || b > 100)
-    brightness = 255;
+    brightness = DEFAULT_BRIGHTNESS;
   else
-    brightness = map(b, 0, 100, 0, 255);
+    brightness = map(b, 1, 100, 1, 255);
   pixels_square.setBrightness(brightness);
   pixels_round.setBrightness(brightness);
   pixels_side.setBrightness(brightness);
+  NeopixelSet(current_neopixel_color);
+}
+
+// LED 전체(윗면 둘, 옆면)를 한 색으로 고정한다
+void NeopixelSet(int color[3])
+{
+  current_neopixel_color = color;
+  lightColor(pixels_square, color);
+  lightColor(pixels_round, color);
+  lightColor(pixels_side, color);
+  delay(10);
   pixels_square.show();
   pixels_round.show();
   pixels_side.show();
@@ -214,22 +205,6 @@ void lightRgb(Adafruit_NeoPixel &pixels, int r, int g, int b)
 void NeoNo()
 {
 }
-// A 상태
-void NeoBeforeTagger()
-{
-  delay(100);
-
-  lightColor(pixels_round, white);
-  lightColor(pixels_square, red);
-}
-
-void NeoTagger()
-{
-  delay(100);
-
-  pixels_round.clear();
-  lightColor(pixels_square, white);
-}
 
 void NeoTaggerTag()
 {
@@ -255,14 +230,6 @@ void NeoAfterTagger()
   lightColor(pixels_round, purple);
   // lightColor(pixels_side, purple);
   lightColor(pixels_square, purple);
-}
-
-void NeoGaming()
-{
-  delay(100);
-
-  lightColor(pixels_round, white);
-  lightColor(pixels_square, white);
 }
 
 // void NeoTakenChip()
