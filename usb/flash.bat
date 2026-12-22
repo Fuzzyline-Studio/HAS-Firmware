@@ -23,7 +23,7 @@ if /I "%BACKUP%"=="yes" (
     echo No name given. Cancelled.
     exit /b 1
   )
-  set NAME | findstr /R /X /C:"NAME=[A-Za-z0-9_-]*" >nul
+  set NAME| findstr /R /X /C:"NAME=[A-Za-z0-9_-]*" >nul
   if errorlevel 1 (
     echo Bad backup name. Use letters, digits and - only. Nothing was written to the board.
     pause

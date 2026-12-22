@@ -187,7 +187,7 @@ class MakeUsbZipTest(unittest.TestCase):
         write = bat.index("write_flash")
         self.assertTrue(exists < read < failed < write)
         self.assertIn("exit /b 1", bat[exists:read])
-        name_check = bat.index("set NAME | findstr")
+        name_check = bat.index("set NAME| findstr")
         size_check = bat.index('if not "!SIZE!"=="4194304"')
         self.assertTrue(name_check < exists)
         self.assertTrue(failed < size_check < write)
