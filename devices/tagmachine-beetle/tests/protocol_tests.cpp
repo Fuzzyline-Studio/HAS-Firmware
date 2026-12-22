@@ -1,3 +1,5 @@
+#include <string>
+
 #include "check.h"
 #include "beetle_protocol.h"
 
@@ -99,6 +101,16 @@ static void test_format_and_safety() {
   for (const char *s : unsafe) CHECK(!IsSafeControlLine(s));
 }
 
+static void test_cut_tag_line_is_never_another_tag() {
+  // 메인 보드는 '\n'까지 읽고 4글자 이상이면 태그로 본다. 줄 앞이 잘린 조각이 4글자가 되면 안 된다
+  const std::string line = std::string("G1P4") + kTagLineEnd;
+  CHECK(line.substr(0, line.find('\n')).size() == 4);
+  for (size_t cut = 1; cut < line.size(); ++cut) {
+    const std::string rest = line.substr(cut);
+    CHECK(rest.substr(0, rest.find('\n')).size() < 4);
+  }
+}
+
 static void test_heartbeat_due() {
   CHECK(HeartbeatDue(10, 0, false, 2000));        // 처음
   CHECK(!HeartbeatDue(10, 0, true, 2000));        // 카드 유지 중에는 보내지 않는다
@@ -142,6 +154,7 @@ int main() {
   test_update_invalid_target_keeps_request();
   test_target_to_tag_matches_release_names();
   test_format_and_safety();
+  test_cut_tag_line_is_never_another_tag();
   test_heartbeat_due();
   test_line_reader();
   return CHECK_DONE();

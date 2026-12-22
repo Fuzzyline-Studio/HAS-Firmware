@@ -29,7 +29,7 @@ void SendLine(beetle::Port port, const char *line) {
 
 void SendTag(const uint8_t data[beetle::kTagLength]) {
   LinkSerial.write(data, beetle::kTagLength);
-  LinkSerial.print("\r\n");
+  LinkSerial.print(beetle::kTagLineEnd);
 }
 
 // UART로 PN532 상태를 알린다. 카드 유지 중에는 보내지 않는다(설계 5절).

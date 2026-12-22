@@ -23,6 +23,12 @@ if /I "%BACKUP%"=="yes" (
     echo No name given. Cancelled.
     exit /b 1
   )
+  set NAME | findstr /R /X /C:"NAME=[A-Za-z0-9_-]*" >nul
+  if errorlevel 1 (
+    echo Bad backup name. Use letters, digits and - only. Nothing was written to the board.
+    pause
+    exit /b 1
+  )
   if exist "backup-!NAME!.bin" (
     echo backup-!NAME!.bin already exists. Nothing was written to the board.
     echo Keep that file, it may be the only rollback image. Use another name or move the file.
@@ -33,6 +39,13 @@ if /I "%BACKUP%"=="yes" (
   if !errorlevel! neq 0 (
     echo Backup failed. Nothing was written to the board.
     echo Unplug, hold the BOOT button while plugging in, then run again.
+    pause
+    exit /b 1
+  )
+  set "SIZE="
+  for %%F in ("backup-!NAME!.bin") do set "SIZE=%%~zF"
+  if not "!SIZE!"=="4194304" (
+    echo Backup file is missing or incomplete. Nothing was written to the board.
     pause
     exit /b 1
   )

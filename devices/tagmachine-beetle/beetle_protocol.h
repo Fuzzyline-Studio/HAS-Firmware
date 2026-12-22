@@ -12,6 +12,8 @@ namespace beetle {
 constexpr uint32_t kProtocolVersion = 1;
 constexpr size_t kMaxLine = 32;        // 받는 줄 최대 길이(줄바꿈 제외)
 constexpr size_t kTagLength = 4;       // 카드 태그 길이
+// 태그 줄 끝. "\r\n"이면 첫 글자가 잘린 "1P4\r"이 4글자라 메인 보드가 다른 태그로 읽는다.
+constexpr const char *kTagLineEnd = "\n";
 constexpr size_t kTagBufferSize = 32;  // 릴리스 태그 버퍼 ("tagmachine-beetle-v123456" = 25글자)
 constexpr const char *kDevice = "tagmachine-beetle";
 
