@@ -55,6 +55,7 @@ class Device:
     flash_size: str = "4MB"
     flash_freq: str = "80m"
     ota: bool = True                        # False면 secrets.h(HMAC 키)를 쓰지 않는다. USB로만 업데이트
+    usb_backup: bool = False                # True면 USB 설치 전에 플래시 전체를 읽어 되돌림 이미지로 남긴다
 
     def profile_header_path(self) -> Path:
         return REPO / (self.profile_header or f"{self.directory}/store_profile.h")

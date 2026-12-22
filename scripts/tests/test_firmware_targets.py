@@ -68,6 +68,10 @@ class FirmwareTargetsTest(unittest.TestCase):
                     self.assertTrue((REPO / device.partition_csv).is_file())
                     self.assertEqual(device.app_slot_bytes, MIN_SPIFFS_APP_SLOT)
                     self.assertEqual(device.bridge_slot_bytes, BRIDGE_SLOT)
+        self.assertFalse(duct.usb_backup)
+        for device in DEVICES.values():
+            with self.subTest(device=device.name):
+                self.assertIn(device.chip, ("esp32", "esp32c3", "esp32s3"))
 
     def test_devices_from_paths(self):
         paths = ["devices/duct/duct.ino", "scripts/build.py", "devices/unknown/x.ino", "devices/duct/tests/a.cpp"]

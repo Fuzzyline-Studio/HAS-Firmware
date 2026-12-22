@@ -6,8 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fwcheck import (EXPECTED_HEADER, LEGACY_STRINGS, expect_marker, find_boot_marker,  # noqa: E402
-                     find_legacy_strings, find_profile_marker, image_header, read_platform)
+from fwcheck import (CHIP_IDS, EXPECTED_HEADER, LEGACY_STRINGS, expect_marker, find_boot_marker,  # noqa: E402
+                     find_legacy_strings, find_profile_marker, image_chip_id, image_header, read_platform)
 
 
 def fake_app(mode: int = 2, size_freq: int = 0x2F, body: bytes = b"") -> bytes:
@@ -31,6 +31,16 @@ class FwcheckTest(unittest.TestCase):
     def test_header_rejects_non_image(self):
         with self.assertRaises(ValueError):
             image_header(b"\x00" * 24)
+
+    def test_chip_id(self):
+        app = bytes([0xE9, 6, 2, 0x2F]) + bytes(20)
+        self.assertEqual(image_chip_id(app), 0)
+        c3 = bytearray(app)
+        c3[12] = 5
+        self.assertEqual(image_chip_id(bytes(c3)), 5)
+        self.assertEqual(CHIP_IDS, {"esp32": 0, "esp32c3": 5, "esp32s3": 9})
+        with self.assertRaises(ValueError):
+            image_chip_id(b"\x00" * 24)
 
     def test_marker(self):
         app = fake_app(body=b"..[BOOT] profile=store3-error fw=34\x00..")
