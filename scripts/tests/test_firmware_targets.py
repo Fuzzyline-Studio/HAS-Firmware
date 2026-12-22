@@ -7,8 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from firmware_targets import (BRIDGE_SLOT, DEVICES, MIN_SPIFFS_APP_SLOT, REPO, devices_from_paths,  # noqa: E402
-                              get_device, profile_define)
+from firmware_targets import (BRIDGE_SLOT, DEVICES, HAS_PROFILE_H, MIN_SPIFFS_APP_SLOT, REPO,  # noqa: E402
+                              devices_from_paths, get_device, profile_define)
 from fwcheck import EXPECTED_HEADER  # noqa: E402
 
 
@@ -72,6 +72,22 @@ class FirmwareTargetsTest(unittest.TestCase):
         for device in DEVICES.values():
             with self.subTest(device=device.name):
                 self.assertIn(device.chip, ("esp32", "esp32c3", "esp32s3"))
+
+    def test_tagmachine_beetle_entry(self):
+        beetle = get_device("tagmachine-beetle")
+        self.assertEqual(beetle.directory, "devices/tagmachine-beetle")
+        self.assertEqual(beetle.profiles, ("store2-badland", "store2-city", "store3-error"))
+        self.assertEqual(beetle.version_floor, 0)
+        self.assertEqual(beetle.app_slot_bytes, 0x140000)
+        self.assertEqual(beetle.profile_header, HAS_PROFILE_H)
+        self.assertEqual(beetle.chip, "esp32c3")
+        self.assertEqual(beetle.flash_layout[0], ("0x0", "bootloader.bin"))
+        self.assertEqual(beetle.expected_header(), {"mode": "DIO", "size": "4MB", "freq": "80m"})
+        self.assertTrue(beetle.ota)
+        self.assertTrue(beetle.usb_backup)
+
+    def test_devices_from_paths_with_hyphen(self):
+        self.assertEqual(devices_from_paths(["devices/tagmachine-beetle/rfid.ino"]), ["tagmachine-beetle"])
 
     def test_devices_from_paths(self):
         paths = ["devices/duct/duct.ino", "scripts/build.py", "devices/unknown/x.ino", "devices/duct/tests/a.cpp"]

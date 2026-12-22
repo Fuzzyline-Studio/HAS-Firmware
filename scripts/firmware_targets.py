@@ -24,7 +24,7 @@ MIN_SPIFFS_APP_SLOT = 0x1E0000
 BRIDGE_SLOT = 0x140000      # 옛 기본 표의 앱 슬롯. 옛 펌웨어가 이 크기까지만 받는다
 
 
-# USB 설치 때 쓰는 (주소, 파일) 순서. 칩마다 부트로더 주소가 다르다.
+# USB 설치 때 쓰는 (주소, 파일) 순서. 칩마다 부트로더 주소가 다르다(ESP32 0x1000, S3·C3 0x0).
 ESP32_FLASH_LAYOUT = (
     ("0x1000", "bootloader.bin"),
     ("0x8000", "partitions.bin"),
@@ -123,6 +123,18 @@ DEVICES = {
         profile_header=HAS_PROFILE_H,
         bridge_slot_bytes=BRIDGE_SLOT,
         partition_csv=MIN_SPIFFS_CSV,
+    ),
+    # 태그머신 리더 보드 (DFRobot Beetle ESP32-C3). 서버와 통신하지 않고, OTA는 메인 보드나 USB의 U 명령으로 한다.
+    "tagmachine-beetle": Device(
+        name="tagmachine-beetle",
+        directory="devices/tagmachine-beetle",
+        profiles=("store2-badland", "store2-city", "store3-error"),
+        version_floor=0,            # 현장 Beetle(2023년 코드)에는 버전이 없다. 첫 릴리스 tagmachine-beetle-v1
+        app_slot_bytes=0x140000,    # default.csv
+        profile_header=HAS_PROFILE_H,
+        chip="esp32c3",
+        flash_layout=ESP32S3_FLASH_LAYOUT,   # C3도 부트로더가 0x0
+        usb_backup=True,
     ),
 }
 
