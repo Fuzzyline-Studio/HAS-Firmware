@@ -92,6 +92,7 @@ int blue[3] = {0, 0, 255};
 int *current_neopixel_color = white;
 
 void NeopixelSet(int color[3]);
+void NeoBlink();
 
 void applyBrightness();
 void lightColor(Adafruit_NeoPixel &pixels, int color[3]);
@@ -180,6 +181,7 @@ void lightColor(Adafruit_NeoPixel &pixels, int color[3]);
 void lightColor(Adafruit_NeoPixel &pixels, int color[3], int index);
 void lightRgb(Adafruit_NeoPixel &pixels, int r, int g, int b);
 void NeopixelSet(int color[3]);
+void NeoBlink();
 void NeoNo();
 void NeoTaggerTag();
 void NeoAfterTagger();
