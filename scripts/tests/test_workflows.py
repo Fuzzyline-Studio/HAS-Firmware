@@ -40,6 +40,21 @@ class WorkflowsTest(unittest.TestCase):
             with self.subTest(path):
                 self.assertIn(f"'{path}'", text.split("workflow_dispatch:")[0])
 
+    def test_promote_shows_what_it_applies_before_approval(self):
+        # 승인 화면에서 무엇을 올리는지 보이게: 실행 제목, 승인 전 요약 작업, 변경 목록용 git 기록
+        text = (REPO / ".github" / "workflows" / "promote.yml").read_text(encoding="utf-8")
+        run_name = next(line for line in text.splitlines() if line.startswith("run-name:"))
+        for key in ("inputs.device", "inputs.version", "inputs.channel", "inputs.profiles"):
+            with self.subTest(key):
+                self.assertIn(key, run_name)
+        preview, promote = text.split("\n  promote:\n")
+        self.assertIn("--preview", preview)
+        self.assertIn('>> "$GITHUB_STEP_SUMMARY"', preview)
+        self.assertNotIn("environment:", preview)
+        self.assertIn("needs: preview", promote)
+        self.assertIn("environment:", promote)
+        self.assertEqual(text.count("fetch-depth: 0"), text.count("uses: actions/checkout@v4"))
+
     def test_ci_runs_shared_library_tests(self):
         text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("libraries/*/tests/run_tests.py", text)
