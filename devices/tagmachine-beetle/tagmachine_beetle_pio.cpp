@@ -3,4 +3,7 @@
 #if defined(PLATFORMIO)
 #include <Arduino.h>
 #include "tagmachine_beetle.ino"
+#include "link.ino"
+#include "ota.ino"
+#include "rfid.ino"
 #endif

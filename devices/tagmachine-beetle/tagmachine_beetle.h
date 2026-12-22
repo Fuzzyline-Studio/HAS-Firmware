@@ -18,6 +18,10 @@
 #include <esp_task_wdt.h>
 #include <has_profile.h>   // HAS_PROFILE, HAS_WIFI_THEME (빌드 플래그로 매장 선택). HAS_SERVER는 쓰지 않는다
 #include "secrets.h"
+#include "beetle_protocol.h"
+#include "ota_record.h"
+#include "recovery_policy.h"
+#include "tag_tracker.h"
 
 // 핀 (설계 3절)
 #define PN532_SCK   4
@@ -39,5 +43,28 @@
 
 extern HardwareSerial LinkSerial;   // 메인 보드 UART
 extern Adafruit_PN532 nfc;
+extern bool rfid_init_complete;
+extern beetle::TagTracker tagTracker;
+
+// rfid.ino
+bool RfidInit();
+void RfidPoll(uint32_t now);
+void RequestRfidReinit(bool ackRequired);
+void ServiceRfidInitialization(uint32_t now);
+
+// link.ino
+void LinkService(uint32_t now);
+void SendLine(beetle::Port port, const char *line);
+void SendTag(const uint8_t data[beetle::kTagLength]);
+void SendRfidStatus(char status, bool force);
+void SendReinitAck();
+
+// ota.ino
+void OtaInit();
+void OtaPoll();
+bool OtaBusy();
+bool OtaHealthy(uint32_t now);
+void OtaHandleQuery(beetle::Port port, uint32_t request);
+void OtaHandleUpdate(beetle::Port port, const beetle::Command &command);
 
 #endif
