@@ -43,12 +43,11 @@ void setup() {
 
 void loop() {
   const uint32_t now = millis();
-  LinkService(now);
   OtaPoll();
-  if (!OtaBusy()) {
-    ServiceRfidInitialization(now);
-    RfidPoll(now);
-  }
+  // 초기화를 먼저 해야 부팅 뒤 첫 생존 신호가 E가 아니라 A로 나간다(1호점과 같은 순서).
+  if (!OtaBusy()) ServiceRfidInitialization(now);
+  LinkService(now);
+  if (!OtaBusy()) RfidPoll(now);
   if (OtaHealthy(now)) WatchdogFeed();
   delay(2);   // idle 작업과 UART 드라이버가 돌 기회를 준다
 }
