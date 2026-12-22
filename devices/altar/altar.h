@@ -80,22 +80,26 @@ Adafruit_NeoPixel pixels_side(NUMPIXELS_SIDE, NEOPIXEL_PIN_SIDE, NEO_GRB + NEO_K
 
 // Neopixel 색상정보
 int black[3] = {0, 0, 0};
-int white[3] = {20, 20, 20};
-int red[3] = {20, 0, 0};
-int yellow[3] = {20, 20, 0};
-int green[3] = {0, 20, 0};
-int purple[3] = {20, 0, 20};
+// 색은 풀 밝기(255)로 두고 실제 밝기는 setBrightness()로만 조절한다 (소제단과 같은 방식)
+#define DEFAULT_BRIGHTNESS 20 // 0~255. 서버 brightness(%)가 없을 때 쓰는 밝기
+int white[3] = {255, 255, 255};
+int red[3] = {255, 0, 0};
+int yellow[3] = {255, 255, 0};
+int green[3] = {0, 255, 0};
+int purple[3] = {255, 0, 255};
+int blue[3] = {0, 0, 255};
+
+int *current_neopixel_color = white;
+
+void NeopixelSet(int color[3]);
 
 void applyBrightness();
 void lightColor(Adafruit_NeoPixel &pixels, int color[3]);
 void lightColor(Adafruit_NeoPixel &pixels, int color[3], int index);
 void lightRgb(Adafruit_NeoPixel &pixels, int r, int g, int b);
 
-void NeoBeforeTagger();
-void NeoTagger();
 void NeoTaggerTag();
 void NeoAfterTagger();
-void NeoGaming();
 void NeoTakenChip();
 void NeoWin();
 void NeoLose();
@@ -175,12 +179,10 @@ void applyBrightness();
 void lightColor(Adafruit_NeoPixel &pixels, int color[3]);
 void lightColor(Adafruit_NeoPixel &pixels, int color[3], int index);
 void lightRgb(Adafruit_NeoPixel &pixels, int r, int g, int b);
+void NeopixelSet(int color[3]);
 void NeoNo();
-void NeoBeforeTagger();
-void NeoTagger();
 void NeoTaggerTag();
 void NeoAfterTagger();
-void NeoGaming();
 void NeoWin();
 void NeoLose();
 // telnet.ino
