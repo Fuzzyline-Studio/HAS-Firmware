@@ -61,6 +61,10 @@ class CheckAppTest(unittest.TestCase):
     def test_header(self):
         self.assertIn("헤더", check_app(WAVE2, app(mode=0), TABLE)[0])
 
+    def test_chip_id_mismatch(self):
+        device = dataclasses.replace(DUCT_LIKE, chip="esp32c3")
+        self.assertIn("칩 ID", check_app(device, app(size=1_200_000, body=b""), b"")[0])
+
     def test_duct_like_device_skips_table_and_bridge_checks(self):
         self.assertEqual(check_app(DUCT_LIKE, app(size=1_200_000, body=b""), b""), [])
         self.assertIn("95%", check_app(DUCT_LIKE, app(size=1_250_000, body=b""), b"")[0])
