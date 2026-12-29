@@ -42,6 +42,12 @@ class PlatformioConfigTest(unittest.TestCase):
         self.assertEqual(common.get("common", "board_build.flash_mode"), "qio")
         self.assertEqual(common.get("common", "board_build.f_flash"), "80000000L")
 
+    def test_prefetch_has_c3_env(self):
+        # 빌드 이미지는 네트워크 없이 빌드한다. ESP32-C3(RISC-V) 툴체인을 받으려면 C3 보드 env가 있어야 한다.
+        prefetch = load(REPO / "docker" / "prefetch" / "platformio.ini")
+        boards = {prefetch.get(s, "board") for s in prefetch.sections() if prefetch.has_option(s, "board")}
+        self.assertIn("dfrobot_beetle_esp32c3", boards)
+
     def test_device_partition_settings(self):
         # 파티션 CSV가 정해진 장치: [<장치>] 섹션이 그 표와 슬롯 크기로 빌드한다
         for device in DEVICES.values():

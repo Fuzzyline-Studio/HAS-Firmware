@@ -22,7 +22,7 @@ RUN pip install --no-cache-dir platformio==6.1.19 esptool==4.8.1
 COPY platformio-common.ini /opt/platformio-common.ini
 COPY docker/prefetch /opt/prefetch
 # 플랫폼·툴체인·프레임워크(수백 MB) 받기는 네트워크가 끊기면 실패하므로 3번까지 다시 시도한다.
-RUN for i in 1 2 3; do pio pkg install -d /opt/prefetch -e prefetch && exit 0; echo "pkg install 재시도 $i/3"; sleep 15; done; exit 1
+RUN for i in 1 2 3; do pio pkg install -d /opt/prefetch && exit 0; echo "pkg install 재시도 $i/3"; sleep 15; done; exit 1
 RUN pio run -d /opt/prefetch \
  && rm -rf /opt/prefetch/.pio \
  && chmod -R a+rwX /opt/platformio
