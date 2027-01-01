@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from firmware_targets import DEVICES, REPO, Device, get_device  # noqa: E402
-from fwcheck import SLOT_LIMIT_RATIO, expect_marker, find_legacy_strings, find_test_hook_strings, image_header  # noqa: E402
+from fwcheck import CHIP_IDS, SLOT_LIMIT_RATIO, expect_marker, find_legacy_strings, find_test_hook_strings, image_chip_id, image_header  # noqa: E402
 from partition_table import parse_csv, table_bytes, used_length  # noqa: E402
 
 
@@ -37,6 +37,9 @@ def check_app(device: Device, app: bytes, partitions: bytes) -> list[str]:
     header = image_header(app)
     if header != device.expected_header():
         problems.append(f"앱 이미지 헤더 불일치: {header} (기대 {device.expected_header()})")
+    chip_id = image_chip_id(app)
+    if chip_id != CHIP_IDS[device.chip]:
+        problems.append(f"앱 이미지 칩 ID {chip_id}가 {device.chip}({CHIP_IDS[device.chip]})와 다릅니다")
     limit = int(device.app_slot_bytes * SLOT_LIMIT_RATIO)
     if len(app) > limit:
         problems.append(f"앱 크기 {len(app)}가 슬롯 95%({limit})를 넘습니다")

@@ -55,6 +55,16 @@ def image_header(app: bytes) -> dict:
     }
 
 
+CHIP_IDS = {"esp32": 0, "esp32c3": 5, "esp32s3": 9}   # esp_image_header_t.chip_id
+
+
+def image_chip_id(app: bytes) -> int:
+    """앱 이미지 헤더의 칩 ID (12~13번째 바이트, little endian)."""
+    if len(app) < 24 or app[0] != 0xE9:
+        raise ValueError("ESP32 앱 이미지가 아닙니다")
+    return app[12] | (app[13] << 8)
+
+
 def find_legacy_strings(app: bytes) -> list[str]:
     return [s.decode("ascii") for s in LEGACY_STRINGS if s in app]
 
@@ -72,7 +82,7 @@ def read_platform() -> str:
 def main(argv: list[str] | None = None) -> int:
     for arg in (argv if argv is not None else sys.argv[1:]):
         app = Path(arg).read_bytes()
-        print(f"{arg}: marker={find_boot_marker(app)} header={image_header(app)} "
+        print(f"{arg}: marker={find_boot_marker(app)} chip_id={image_chip_id(app)} header={image_header(app)} "
               f"size={len(app)} sha256={hashlib.sha256(app).hexdigest()}")
     return 0
 

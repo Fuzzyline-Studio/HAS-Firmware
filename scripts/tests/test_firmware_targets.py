@@ -7,8 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from firmware_targets import (BRIDGE_SLOT, DEVICES, MIN_SPIFFS_APP_SLOT, REPO, devices_from_paths,  # noqa: E402
-                              get_device, profile_define)
+from firmware_targets import (BRIDGE_SLOT, DEVICES, HAS_PROFILE_H, MIN_SPIFFS_APP_SLOT, REPO,  # noqa: E402
+                              devices_from_paths, get_device, profile_define)
 from fwcheck import EXPECTED_HEADER  # noqa: E402
 
 
@@ -68,15 +68,41 @@ class FirmwareTargetsTest(unittest.TestCase):
                     self.assertTrue((REPO / device.partition_csv).is_file())
                     self.assertEqual(device.app_slot_bytes, MIN_SPIFFS_APP_SLOT)
                     self.assertEqual(device.bridge_slot_bytes, BRIDGE_SLOT)
+        self.assertFalse(duct.usb_backup)
+        for device in DEVICES.values():
+            with self.subTest(device=device.name):
+                self.assertIn(device.chip, ("esp32", "esp32c3", "esp32s3"))
+
+    def test_tagmachine_beetle_entry(self):
+        beetle = get_device("tagmachine-beetle")
+        self.assertEqual(beetle.directory, "devices/tagmachine-beetle")
+        self.assertEqual(beetle.profiles, ("store2-badland", "store2-city", "store3-error"))
+        self.assertEqual(beetle.version_floor, 0)
+        self.assertEqual(beetle.app_slot_bytes, MIN_SPIFFS_APP_SLOT)
+        # partition_csv를 정하면 build.py가 앱 속 목표 표(HASPartition)를 요구한다. Beetle은 표를 옮기지 않고 USB로 처음부터 쓴다
+        self.assertEqual((beetle.partition_csv, beetle.bridge_slot_bytes), ("", 0))
+        self.assertEqual(beetle.profile_header, HAS_PROFILE_H)
+        self.assertEqual(beetle.chip, "esp32c3")
+        self.assertEqual(beetle.flash_layout[0], ("0x0", "bootloader.bin"))
+        self.assertEqual(beetle.expected_header(), {"mode": "DIO", "size": "4MB", "freq": "80m"})
+        self.assertTrue(beetle.ota)
+        self.assertTrue(beetle.usb_backup)
+
+    def test_devices_from_paths_with_hyphen(self):
+        self.assertEqual(devices_from_paths(["devices/tagmachine-beetle/rfid.ino"]), ["tagmachine-beetle"])
 
     def test_devices_from_paths(self):
         paths = ["devices/duct/duct.ino", "scripts/build.py", "devices/unknown/x.ino", "devices/duct/tests/a.cpp"]
         self.assertEqual(devices_from_paths(paths), ["duct"])
         self.assertEqual(devices_from_paths(["README.md"]), [])
 
+    def test_has_profile_also_releases_tagmachine_beetle(self):
+        expected = ["altar", "generator", "itembox", "subaltar", "tagmachine-beetle"]
+        self.assertEqual(devices_from_paths(["libraries/HASProfile/src/has_profile.h"]), expected)
+
     def test_shared_wave2_libraries_map_to_wave2_devices_not_duct(self):
         wave2 = ["altar", "generator", "itembox", "subaltar"]
-        for library in ("HASProfile", "HASOta", "HASPartition"):
+        for library in ("HASOta", "HASPartition"):
             with self.subTest(library):
                 self.assertEqual(devices_from_paths([f"libraries/{library}/src/x.cpp"]), wave2)
                 self.assertEqual(devices_from_paths([f"libraries/{library}/tests/host_tests.cpp"]), wave2)

@@ -24,7 +24,7 @@ MIN_SPIFFS_APP_SLOT = 0x1E0000
 BRIDGE_SLOT = 0x140000      # 옛 기본 표의 앱 슬롯. 옛 펌웨어가 이 크기까지만 받는다
 
 
-# USB 설치 때 쓰는 (주소, 파일) 순서. 칩마다 부트로더 주소가 다르다.
+# USB 설치 때 쓰는 (주소, 파일) 순서. 칩마다 부트로더 주소가 다르다(ESP32 0x1000, S3·C3 0x0).
 ESP32_FLASH_LAYOUT = (
     ("0x1000", "bootloader.bin"),
     ("0x8000", "partitions.bin"),
@@ -55,6 +55,7 @@ class Device:
     flash_size: str = "4MB"
     flash_freq: str = "80m"
     ota: bool = True                        # False면 secrets.h(HMAC 키)를 쓰지 않는다. USB로만 업데이트
+    usb_backup: bool = False                # True면 USB 설치 전에 플래시 전체를 읽어 되돌림 이미지로 남긴다
 
     def profile_header_path(self) -> Path:
         return REPO / (self.profile_header or f"{self.directory}/store_profile.h")
@@ -123,6 +124,18 @@ DEVICES = {
         bridge_slot_bytes=BRIDGE_SLOT,
         partition_csv=MIN_SPIFFS_CSV,
     ),
+    # 태그머신 리더 보드 (DFRobot Beetle ESP32-C3). 서버와 통신하지 않고, OTA는 메인 보드나 USB의 U 명령으로 한다.
+    "tagmachine-beetle": Device(
+        name="tagmachine-beetle",
+        directory="devices/tagmachine-beetle",
+        profiles=("store2-badland", "store2-city", "store3-error"),
+        version_floor=0,            # 현장 Beetle(2023년 코드)에는 버전이 없다. 첫 릴리스 tagmachine-beetle-v1
+        app_slot_bytes=MIN_SPIFFS_APP_SLOT,   # partition_csv는 비운다: 표를 USB로 처음부터 쓰므로 앱에 목표 표가 없다
+        profile_header=HAS_PROFILE_H,
+        chip="esp32c3",
+        flash_layout=ESP32S3_FLASH_LAYOUT,   # C3도 부트로더가 0x0
+        usb_backup=True,
+    ),
 }
 
 
@@ -136,9 +149,11 @@ def profile_define(profile: str) -> str:
     return "HAS_PROFILE_" + profile.upper().replace("-", "_")
 
 
-# 2차 이전 장치만 쓰는 공유 라이브러리. 바뀌면 이 장치들만 다시 게시한다(덕트는 쓰지 않는다). release.yml의 paths와 같게 둔다.
+# 공유 라이브러리. 바뀌면 쓰는 장치만 다시 게시한다(덕트는 쓰지 않는다). release.yml의 paths와 같게 둔다.
 WAVE2_SHARED_LIBRARIES = ("HASProfile", "HASOta", "HASPartition")
 WAVE2_DEVICES = ("altar", "itembox", "generator", "subaltar")
+# 태그머신 Beetle은 HASOta·HASPartition을 쓰지 않아 WAVE2_DEVICES가 아니지만, 매장 값(HASProfile)은 같이 쓴다.
+HAS_PROFILE_DEVICES = WAVE2_DEVICES + ("tagmachine-beetle",)
 
 
 def devices_from_paths(paths) -> list[str]:
@@ -148,7 +163,7 @@ def devices_from_paths(paths) -> list[str]:
         if len(parts) >= 2 and parts[0] == "devices" and parts[1] in DEVICES:
             found.add(parts[1])
         elif len(parts) >= 2 and parts[0] == "libraries" and parts[1] in WAVE2_SHARED_LIBRARIES:
-            found.update(WAVE2_DEVICES)
+            found.update(HAS_PROFILE_DEVICES if parts[1] == "HASProfile" else WAVE2_DEVICES)
     return sorted(found)
 
 
