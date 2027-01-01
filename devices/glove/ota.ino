@@ -13,7 +13,7 @@ static void ReportOtaState(const char *state)
 {
   has2wifi.Send((String)(const char *)my["device_name"], "device_state", state);
   // 안 바꾸면 같은 github… 재전송을 변화로 보지 못한다.
-  // 끊겨 있으면 보고가 서버에 닿지 않는다. 그때 바꾸면 다시 붙었을 때 서버에 남은 요청으로 OTA가 저절로 다시 돈다.
+  // 끊겨 있으면 보고가 서버에 닿지 않는다. 그때 바꾸면 다시 붙자마자 서버에 남은 요청으로 OTA가 다시 돈다(재부팅하면 원본처럼 한 번 더 돈다).
   if (WiFi.status() == WL_CONNECTED)
   {
     my["device_state"] = state;

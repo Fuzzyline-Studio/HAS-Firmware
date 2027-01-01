@@ -8,7 +8,7 @@
 폴더 하나 = 옛 레포에 만들 릴리스 태그 하나:
 
   bridge-a-29          dev.29, 세 매장   새 Beetle. TTGO는 설치된 버전 코드를 적어 건너뛰게 한다
-  bridge-b-29          dev.29, 세 매장   새 TTGO
+  bridge-b-29          dev.29, 세 매장   새 TTGO. A를 놓친 옛 Beetle이 한 번 더 받도록 새 Beetle도 넣는다
   bridge-a-25-<매장>   dev.25, 매장 하나  dev.25는 manifest의 프로필을 확인하지 않아 매장마다 태그가 다르다
   bridge-b-25-<매장>
 """
@@ -47,10 +47,12 @@ def manifests(glove: dict, beetle: dict) -> dict:
     for profile, store in STORE_TAGS.items():
         out["bridge-a-29"][f"beetle-manifest-dev-{profile}.json"] = install(beetle, profile)
         out["bridge-a-29"][f"manifest-dev-{profile}.json"] = skip("29", profile)
+        out["bridge-b-29"][f"beetle-manifest-dev-{profile}.json"] = install(beetle, profile)
         out["bridge-b-29"][f"manifest-dev-{profile}.json"] = install(glove, profile)
         out[f"bridge-a-25-{store}"] = {"beetle-manifest-dev.json": install(beetle, profile),
                                        "manifest-dev.json": skip("25", profile)}
-        out[f"bridge-b-25-{store}"] = {"manifest-dev.json": install(glove, profile)}
+        out[f"bridge-b-25-{store}"] = {"beetle-manifest-dev.json": install(beetle, profile),
+                                       "manifest-dev.json": install(glove, profile)}
     return out
 
 
