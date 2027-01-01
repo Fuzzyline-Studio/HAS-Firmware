@@ -13,6 +13,8 @@
 #define BEETLE_OTA_TIMEOUT_MS 180000
 
 static std::vector<std::string> sends;
+enum { WL_CONNECTED = 3, WL_DISCONNECTED = 6 };
+static struct { int now = WL_CONNECTED; int status() { return now; } } WiFi;
 struct { void Send(String d, const char *c, const char *v) { sends.push_back(d + "." + c + "=" + v); } } has2wifi;
 static std::map<std::string, const char *> my = {{"device_name", "G1P1"}};
 static HardwareSerial MySerial1, telnet;
@@ -37,6 +39,7 @@ static void DataChange()
 static void reset(OtaOutcome outcome)
 {
   CancelBeetleOtaWait();
+  my["device_state"] = nullptr; seen_state.clear();
   g_outcome = outcome; g_now_ms = 1000; g_ota_urls.clear(); sends.clear(); MySerial1.out.clear();
 }
 static const std::string BASE = "https://github.com/Fuzzyline-Studio/HAS-Firmware/releases/download/";
@@ -122,6 +125,25 @@ static void t_pinned_replaces_pending_channel()
   FinishBeetleOtaWaitAndRunTtgoOta("beetle_ota_done");
   CHECK(g_ota_urls.empty());
 }
+static void t_offline_failure_does_not_restart_by_itself()
+{
+  reset(FAILED);
+  my["device_state"] = "github_dev"; DataChange();
+  WiFi.now = WL_DISCONNECTED;                       // ota_error 보고가 서버에 닿지 않는다
+  FinishBeetleOtaWaitAndRunTtgoOta("timeout");
+  CHECK(g_ota_urls.size() == 3);
+  WiFi.now = WL_CONNECTED; MySerial1.out.clear();
+  my["device_state"] = "github_dev"; DataChange();   // 다시 붙은 뒤 서버에 남은 옛 요청
+  CHECK(MySerial1.out.empty());
+  CancelBeetleOtaWait(); my["device_state"] = nullptr; DataChange();
+}
+static void t_invalid_cancels_pending_channel()
+{
+  reset(SKIPPED);
+  HandleOtaRequest("github_dev"); HandleOtaRequest("github_x");
+  FinishBeetleOtaWaitAndRunTtgoOta("beetle_ota_done");
+  CHECK(g_ota_urls.empty());
+}
 static void t_rooms()
 {
   for (int i = 0; i < HAS3_ROOM_COUNT; i++)
@@ -150,7 +172,8 @@ static void t_mine_response()
 int main()
 {
   t_channel_goes_to_beetle_first(); t_timeout_runs_ttgo(); t_pinned_is_ttgo_only(); t_invalid_and_not_request();
-  t_repeat_and_cancel(); t_same_request_after_failure_runs_again(); t_pinned_replaces_pending_channel(); t_rooms(); t_mine_response();
+  t_repeat_and_cancel(); t_same_request_after_failure_runs_again(); t_pinned_replaces_pending_channel();
+  t_offline_failure_does_not_restart_by_itself(); t_invalid_cancels_pending_channel(); t_rooms(); t_mine_response();
   CHECK(strcmp(HAS_PROFILE, EXPECT_PROFILE) == 0); CHECK(strcmp(HAS_SERVER, EXPECT_SERVER) == 0);
   CHECK(strcmp(GLOVE_WIFI_SSID, EXPECT_SSID) == 0);
   std::string rooms; for (auto r : HAS3_ROOMS) { rooms += r; rooms += " "; }

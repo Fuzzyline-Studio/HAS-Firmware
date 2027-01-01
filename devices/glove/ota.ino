@@ -12,7 +12,12 @@ static bool ota_skipped = false;
 static void ReportOtaState(const char *state)
 {
   has2wifi.Send((String)(const char *)my["device_name"], "device_state", state);
-  my["device_state"] = state; // 안 바꾸면 같은 github… 재전송을 변화로 보지 못한다
+  // 안 바꾸면 같은 github… 재전송을 변화로 보지 못한다.
+  // 끊겨 있으면 보고가 서버에 닿지 않는다. 그때 바꾸면 다시 붙었을 때 서버에 남은 요청으로 OTA가 저절로 다시 돈다.
+  if (WiFi.status() == WL_CONNECTED)
+  {
+    my["device_state"] = state;
+  }
 }
 
 static String OtaAssetUrl(const char *tag, const char *suffix)
@@ -58,6 +63,7 @@ bool HandleOtaRequest(const char *device_state)
   case OTA_NOT_REQUEST:
     return false;
   case OTA_INVALID:
+    CancelBeetleOtaWait();
     DebugPrintln("[OTA] 잘못된 요청");
     ReportOtaState("ota_error");
     return true;

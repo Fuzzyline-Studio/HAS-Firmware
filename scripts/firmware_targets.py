@@ -121,6 +121,7 @@ DEVICES = {
         profiles=("store2-badland", "store2-city", "store3-error"),
         version_floor=33,           # 옛 레포 updated_IoTglove v1.2.4-dev.33
         app_slot_bytes=0x140000,
+        flash_freq="40m",           # 원본과 같음
     ),
     "glove-beetle": Device(
         name="glove-beetle",
