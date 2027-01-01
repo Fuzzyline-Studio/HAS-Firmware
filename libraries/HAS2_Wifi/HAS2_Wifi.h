@@ -85,6 +85,9 @@ public:
     void Setup(char *new_ssid, char *new_password);
     void Setup(String theme);
     void Connect(String theme);
+    // 재부팅하지 않는 연결. 저장된 접속 정보, 그다음 테마 후보를 신호 순으로 시도한다.
+    // 서버 요청을 하지 않는다(서버 장치 행이 없는 Beetle용). 실패하면 false.
+    bool ConnectTheme(String theme);
     void Receive(String device_name);
     void ReceiveMP3(String device_name, int value);
     void ReceiveMine();

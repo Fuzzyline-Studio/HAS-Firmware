@@ -5,6 +5,7 @@ HAS 매장 장치 펌웨어를 한 레포에서 관리하고 릴리스한다. �
 | 장치 | 폴더 | 프로필 (매장) |
 |---|---|---|
 | 덕트 | `devices/duct` | `store2-badland` (2호점 badland), `store2-city` (2호점 city), `store3-error` (3호점 the error) |
+| 태그머신 Beetle | `devices/tagmachine-beetle` | `store2-badland` (2호점 badland), `store2-city` (2호점 city), `store3-error` (3호점 the error) |
 | 제단 | `devices/altar` | 덕트와 같음 |
 | 아이템박스 | `devices/itembox` | 덕트와 같음 |
 | 발전기 | `devices/generator` | 덕트와 같음 |
@@ -54,7 +55,7 @@ HAS-Firmware/
 ├── libraries/                  펌웨어가 쓰는 라이브러리 전부 + VERSIONS.md
 │   └── HASProfile/, HASOta/, HASPartition/   2차 이전 장치 공유 (프로필, OTA 요청, 파티션 표 이전)
 ├── libraries-pinned/           장치 하나만 쓰는 다른 버전 라이브러리 (아이템박스 NeoPixel 1.15.5)
-├── partitions/min_spiffs.csv   2차 이전 장치 공통 파티션 표
+├── partitions/min_spiffs.csv   2차 이전 장치와 태그머신 Beetle 파티션 표
 ├── platformio-common.ini       모든 장치 공통 빌드 설정 (플랫폼·보드·플래시·파티션)
 ├── docker/                     빌드 이미지 (PlatformIO + 툴체인 미리 설치)
 ├── toolchain/
@@ -158,7 +159,7 @@ flowchart LR
 
 | 채널 | 의미 | 반영 | 장치에 보내는 `device_state` |
 |---|---|---|---|
-| dev | 개발 중 | `devices/**` 또는 2차 이전 공유 라이브러리(`libraries/HASProfile`·`HASOta`·`HASPartition`)가 바뀐 main 머지마다 자동 (공유 라이브러리는 제단·아이템박스·발전기·소제단만 다시 게시, 덕트는 제외) | `github_dev` |
+| dev | 개발 중 | `devices/**` 또는 2차 이전 공유 라이브러리(`libraries/HASProfile`·`HASOta`·`HASPartition`)가 바뀐 main 머지마다 자동 (공유 라이브러리는 제단·아이템박스·발전기·소제단만 다시 게시, `HASProfile`은 태그머신 Beetle도. 덕트는 제외) | `github_dev` |
 | rc | QA 대상 | Actions → Promote (rc) | `github_rc` |
 | prd | QA 통과 | Actions → Promote (prd, 승인 필요) | `github` 또는 `github_prd` |
 | (버전 고정) | 롤백, 한 대만 먼저 시험 | 없음 | `github@34` |

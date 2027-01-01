@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from firmware_targets import DEVICES, REPO, profile_define  # noqa: E402
+from firmware_targets import DEVICES, MIN_SPIFFS_CSV, REPO, profile_define  # noqa: E402
 
 
 def load(path: Path) -> configparser.ConfigParser:
@@ -57,6 +57,13 @@ class PlatformioConfigTest(unittest.TestCase):
             with self.subTest(device.name):
                 self.assertEqual(ini.get(device.name, "board_build.partitions"), f"../../{device.partition_csv}")
                 self.assertEqual(int(ini.get(device.name, "board_upload.maximum_size"), 0), device.app_slot_bytes)
+
+    def test_tagmachine_beetle_partition_settings(self):
+        # partition_csv가 비어 있어 위 테스트가 보지 않는다
+        ini = load(REPO / "devices" / "tagmachine-beetle" / "platformio.ini")
+        self.assertEqual(ini.get("tagmachine-beetle", "board_build.partitions"), f"../../{MIN_SPIFFS_CSV}")
+        self.assertEqual(int(ini.get("tagmachine-beetle", "board_upload.maximum_size"), 0),
+                         DEVICES["tagmachine-beetle"].app_slot_bytes)
 
 
 if __name__ == "__main__":

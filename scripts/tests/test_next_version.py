@@ -20,6 +20,12 @@ class NextVersionTest(unittest.TestCase):
     def test_floor_wins_when_higher(self):
         self.assertEqual(next_version(["duct-v10"], "duct", 33), 34)
 
+    def test_hyphenated_devices_do_not_mix(self):
+        tags = ["tagmachine-v3", "tagmachine-beetle-v1", "tagmachine-beetle-v2", "tagmachine-beetle-dev"]
+        self.assertEqual(next_version(tags, "tagmachine", 0), 4)
+        self.assertEqual(next_version(tags, "tagmachine-beetle", 0), 3)
+        self.assertEqual(next_version([], "tagmachine-beetle", 0), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
