@@ -113,6 +113,23 @@ DEVICES = {
         flash_size="16MB",
         ota=False,
     ),
+    # 글러브는 보드가 둘이다. 위치 보드(Beetle)는 메인 보드가 넘긴 요청으로 OTA한다. 버전 번호는 따로 올라간다.
+    "glove": Device(
+        name="glove",
+        directory="devices/glove",
+        profiles=("store2-badland", "store2-city", "store3-error"),
+        version_floor=33,           # 옛 레포 updated_IoTglove v1.2.4-dev.33
+        app_slot_bytes=0x140000,
+    ),
+    "glove-beetle": Device(
+        name="glove-beetle",
+        directory="devices/glove-beetle",
+        profiles=("store2-badland", "store2-city", "store3-error"),
+        version_floor=33,
+        app_slot_bytes=MIN_SPIFFS_APP_SLOT,   # partition_csv는 비운다: 현장 보드가 이미 이 표라 HASPartition을 쓰지 않는다
+        chip="esp32c3",
+        flash_layout=ESP32S3_FLASH_LAYOUT,    # C3도 부트로더가 0x0
+    ),
     "subaltar": Device(
         name="subaltar",
         directory="devices/subaltar",
