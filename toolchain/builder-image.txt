@@ -1,2 +1,2 @@
 # 빌드 이미지 digest. builder-image.yml이 만든 PR로만 바꾼다.
-ghcr.io/fuzzyline-studio/has-firmware-builder@sha256:48fb6cafeedfc9f3bf0b06650c324dd2dedc96f98c5bd765d31bd4af67fe980a
+ghcr.io/fuzzyline-studio/has-firmware-builder@sha256:bf6163536674d21e04d840e7af519c902fd5e23b396d5d956b339d453d25038e
