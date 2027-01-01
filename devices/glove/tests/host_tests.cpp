@@ -23,6 +23,15 @@ static Stream *DebugOutput() { return &telnet; }
 static void DebugPrint(const char *s) { telnet.print(s); }
 static void DebugPrintln(const char *s) { telnet.println(s); }
 static void ota_success_blink() {}
+bool HandleOtaRequest(const char *device_state);
+void CancelBeetleOtaWait();
+static std::string seen_state;   // 실제 DataChange()의 cur["device_state"]
+static void DataChange()
+{
+  std::string now = my["device_state"] ? my["device_state"] : "";
+  if (now != seen_state) HandleOtaRequest(my["device_state"]);
+  seen_state = my["device_state"] ? my["device_state"] : "";
+}
 #include "../ota.ino"
 
 static void reset(OtaOutcome outcome)
@@ -93,6 +102,26 @@ static void t_repeat_and_cancel()
   FinishBeetleOtaWaitAndRunTtgoOta("beetle_ota_done");
   CHECK(g_ota_urls.empty());
 }
+static void t_same_request_after_failure_runs_again()
+{
+  reset(FAILED);
+  my["device_state"] = "github_dev"; DataChange();
+  FinishBeetleOtaWaitAndRunTtgoOta("beetle_ota_error");
+  CHECK(g_ota_urls.size() == 3);
+  MySerial1.out.clear();
+  my["device_state"] = "github_dev"; DataChange();   // 서버가 같은 값을 다시 보냄
+  CHECK(MySerial1.out == "github_dev ");
+  CancelBeetleOtaWait(); my["device_state"] = nullptr;
+}
+static void t_pinned_replaces_pending_channel()
+{
+  reset(SKIPPED);
+  HandleOtaRequest("github_dev"); HandleOtaRequest("github@35");
+  CHECK(!g_ota_urls.empty() && g_ota_urls[0] == BASE + "glove-v35/" HAS_PROFILE ".bin");
+  g_ota_urls.clear();
+  FinishBeetleOtaWaitAndRunTtgoOta("beetle_ota_done");
+  CHECK(g_ota_urls.empty());
+}
 static void t_rooms()
 {
   for (int i = 0; i < HAS3_ROOM_COUNT; i++)
@@ -121,7 +150,7 @@ static void t_mine_response()
 int main()
 {
   t_channel_goes_to_beetle_first(); t_timeout_runs_ttgo(); t_pinned_is_ttgo_only(); t_invalid_and_not_request();
-  t_repeat_and_cancel(); t_rooms(); t_mine_response();
+  t_repeat_and_cancel(); t_same_request_after_failure_runs_again(); t_pinned_replaces_pending_channel(); t_rooms(); t_mine_response();
   CHECK(strcmp(HAS_PROFILE, EXPECT_PROFILE) == 0); CHECK(strcmp(HAS_SERVER, EXPECT_SERVER) == 0);
   CHECK(strcmp(GLOVE_WIFI_SSID, EXPECT_SSID) == 0);
   std::string rooms; for (auto r : HAS3_ROOMS) { rooms += r; rooms += " "; }

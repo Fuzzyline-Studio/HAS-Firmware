@@ -12,6 +12,7 @@ static bool ota_skipped = false;
 static void ReportOtaState(const char *state)
 {
   has2wifi.Send((String)(const char *)my["device_name"], "device_state", state);
+  my["device_state"] = state; // 안 바꾸면 같은 github… 재전송을 변화로 보지 못한다
 }
 
 static String OtaAssetUrl(const char *tag, const char *suffix)
@@ -61,6 +62,7 @@ bool HandleOtaRequest(const char *device_state)
     ReportOtaState("ota_error");
     return true;
   case OTA_PINNED:
+    CancelBeetleOtaWait();
     RunTtgoOta(tag);
     return true;
   case OTA_CHANNEL:
@@ -92,6 +94,7 @@ void FinishBeetleOtaWaitAndRunTtgoOta(const char *reason)
   DebugPrint("[OTA] Beetle wait finished: ");
   DebugPrintln(reason);
   RunTtgoOta(pending_ota_tag);
+  DataChange(); // DataChange() 밖에서 끝났으므로 바뀐 device_state를 비교 기준에 반영한다
 }
 
 void UpdateBeetleOtaFlow()

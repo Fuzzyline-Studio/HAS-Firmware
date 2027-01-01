@@ -13,7 +13,7 @@
 2. dev.25와 dev.29를 USB로 깐 글러브에서 아래 A → B 통과
 3. `glove-vN`, `glove-beetle-vN`이 rc를 거쳐 prd에 있다
 4. 매장마다 글러브 이름과 `esp_version`(1.2.4-dev.25 / 1.2.4-dev.29)을 적었다
-5. 서버 `device_state` 칸에 `github_dev@bridge-a-25-s2b`(27자)가 잘리지 않고 들어간다
+5. 서버 `device_state` 칸에 `github_dev@bridge-a-25-s2b`(26자)가 잘리지 않고 들어간다
 
 ## 1. manifest 만들기
 
@@ -38,7 +38,7 @@ python3 scripts/glove_bridge.py --glove-info /tmp/glove/build-info.json --beetle
 
 1. `telnet <글러브 IP>`를 열고 A를 보낸다.
 2. 로그에 `beetle_version=N`이 나오면 위치 보드가 새 버전이다. 메인 보드는 건너뛰고 `setting`이 된다.
-   나오지 않으면 A를 다시 보낸다. 이미 새 버전이면 `beetle_version=N` 다음에 `beetle_ota_error`가 나오는데 정상이다.
+   나오지 않으면 `setting`을 보내 글러브가 받은 것을 로그로 확인한 뒤 A를 다시 보낸다(옛 펌웨어는 같은 값이 이어지면 무시할 수 있다). 이미 새 버전이면 `beetle_version=N` 다음에 `beetle_ota_error`가 나오는데 정상이다.
 3. **2를 확인한 글러브에만** B를 보낸다. 위치 보드는 `beetle_ota_error`로 답하고 메인 보드가 새 버전을 설치한다.
 4. 서버 `esp_version`이 `N`인지, 방 위치가 바뀌는지 확인한다.
 

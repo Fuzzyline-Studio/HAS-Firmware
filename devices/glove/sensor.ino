@@ -758,6 +758,11 @@ void ProcessBeetleLine(const char *line, String &loop_location_candidate)
     return;
   }
 
+  if (frame.startsWith("beetle_version="))
+  {
+    return; // 위에서 telnet에 찍은 것으로 충분하다
+  }
+
   if (!frame.startsWith("ROOM:"))
   {
     DebugPrint("[TTGO] invalid frame: ");
